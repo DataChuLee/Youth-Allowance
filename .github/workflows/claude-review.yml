@@ -17,10 +17,6 @@ permissions:
   pull-requests: write
   id-token: write
 
-concurrency:
-  group: review-${{ inputs.pr || github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     # 사람의 push: 같은 저장소 PR + 소유자만 (fork PR에서 시크릿을 쓰지 않음)
@@ -28,6 +24,10 @@ jobs:
       github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.sender.login == github.repository_owner)
+    # job 수준: skip된 실행(소유자가 아닌 push)은 그룹에 들어가지 않아 소유자 리뷰를 취소하지 못함 (PR #2 리뷰 🟡)
+    concurrency:
+      group: review-${{ inputs.pr || github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

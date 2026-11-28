@@ -165,3 +165,23 @@ def test_spec_outcome_check_runs_format_check_copy() -> None:
     steps = doc["jobs"]["spec"]["steps"]
     check = next(s for s in steps if str(s.get("name", "")).startswith("결과 확인"))
     assert '"$RUNNER_TEMP/spec_format.py"' in str(check.get("run", ""))
+
+
+def test_fix_installs_dependencies_before_checking_out_pr_branch() -> None:
+    # PR 브랜치의 빌드 설정을 쓰기 토큰이 있는 샌드박스 밖 단계에서 실행하지 않는다 (PR #2 리뷰 🔴)
+    doc = yaml.safe_load((WORKFLOWS / "agent-fix.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["fix"]["steps"]
+    install = next(i for i, s in enumerate(steps) if "pip install" in str(s.get("run", "")))
+    pr_checkout = next(
+        i
+        for i, s in enumerate(steps)
+        if "checkout" in str(s.get("uses", "")) and s.get("with", {}).get("ref")
+    )
+    assert install < pr_checkout
+
+
+def test_review_concurrency_is_job_level() -> None:
+    # workflow 수준이면 skip된 남의 push가 소유자 리뷰를 취소한다 (PR #2 리뷰 🟡)
+    doc = yaml.safe_load((WORKFLOWS / "claude-review.yml").read_text(encoding="utf-8"))
+    assert "concurrency" not in doc
+    assert "concurrency" in doc["jobs"]["review"]

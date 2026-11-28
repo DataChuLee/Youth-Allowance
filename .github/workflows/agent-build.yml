@@ -98,7 +98,7 @@ jobs:
             - 모호하거나, 게이트가 멈추거나, PR이 500줄을 넘을 것 같으면 PR 없이 멈추고 이슈에 이유를 댓글로 남긴다
           claude_args: |
             --max-turns 40
-            --allowedTools "Read,Glob,Grep,Edit,Write,Skill,Agent,Task,Bash(git:*),Bash(python -m:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,Skill,Agent,Task,Bash(git:*),Bash(python -m pytest:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*)"
       - name: 게이트 기록 보관 (docs/LEARNING.md 관측)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7

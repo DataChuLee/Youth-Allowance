@@ -52,15 +52,21 @@ jobs:
           round=$((done_rounds + 1))
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$ROUND_MARK 수정 라운드 $round/$MAX_ROUNDS 시작"
           echo "head=$head" >> "$GITHUB_OUTPUT"
+      # 의존성은 기본 브랜치 매니페스트로 설치한다. PR 브랜치는 이전 라운드 에이전트가 고친 코드라
+      # 그 pyproject·빌드 설정을 샌드박스 밖(쓰기 토큰이 있는 단계)에서 실행하면 안 된다 (PR #2 리뷰 🔴)
+      # 제약: PR이 새 의존성을 추가했으면 게이트 pytest가 ImportError로 실패한다 → 그런 PR은 사람이 처리
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
-        with:
-          ref: ${{ steps.guard.outputs.head }}
-          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
           python-version: "3.11"
-      - name: 의존성 (게이트 훅이 backend pytest를 실행)
-        run: python -m pip install -e ./backend pyyaml
+      - name: 의존성 (게이트 훅이 backend pytest를 실행, 기본 브랜치 기준)
+        run: env -u GH_TOKEN python -m pip install -e ./backend pyyaml
+      - name: PR 브랜치로 전환
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          ref: ${{ steps.guard.outputs.head }}
+          fetch-depth: 0
+          clean: false  # 빌드 부산물(backend/*.egg-info) 보존. 필수는 아님
       - name: 커밋 작성자
         run: |
           git config user.name "github-actions[bot]"
@@ -106,7 +112,7 @@ jobs:
             - 반영하지 않기로 한 지적은 이유를 PR 댓글로 남긴다 (첫 줄 `<!-- agent-fix -->`)
           claude_args: |
             --max-turns 20
-            --allowedTools "Read,Glob,Grep,Edit,Write,Skill,Agent,Task,Bash(git:*),Bash(python -m:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(gh pr comment:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,Skill,Agent,Task,Bash(git:*),Bash(python -m pytest:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(gh pr comment:*)"
       - name: 게이트 기록 보관 (docs/LEARNING.md 관측)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
