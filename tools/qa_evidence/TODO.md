@@ -4,6 +4,7 @@
 - [ ] `pip install -e "./tools[qa]"` + `playwright install chromium` 후 브라우저 검사(`-m browser`) 실행
 - [ ] `frontend` 채팅 화면용 시나리오 작성 (빠른 질문 → 답변·출처 표시 확인)
 - [ ] 실제 이슈/PR에서 `gh --attach` 게시·원격 첨부 확인 (대상 미지정)
+- [ ] 전체 페이지 촬영(`full_page=True`)에서 화면 아래 고정(sticky) 요소가 중간에 그려지고 그 아래가 빈칸으로 찍힌다 (2026-11-28 채팅 화면 모바일). 뷰포트 촬영 옵션 검토
 
 ## DONE (이 저장소, 2026-11-28)
 - 원본 하네스 저장소에서 `tools/qa_evidence`로 이식, `tools/pyproject.toml`로 독립 설치·테스트
