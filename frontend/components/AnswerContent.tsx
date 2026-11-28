@@ -120,7 +120,12 @@ function renderListItemText(item: string): ReactNode {
   return (
     <>
       <strong>{stripMarkdownMarkers(splitItem.title)}</strong>
-      {splitItem.detail ? <span>{renderInlineText(splitItem.detail)}</span> : null}
+      {splitItem.detail ? (
+        <>
+          {": "}
+          <span>{renderInlineText(splitItem.detail)}</span>
+        </>
+      ) : null}
     </>
   );
 }

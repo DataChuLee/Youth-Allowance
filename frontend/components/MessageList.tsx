@@ -24,19 +24,8 @@ export function MessageList({
     (message) => message.role === "assistant" && message.isStreaming && !message.content,
   );
 
-  if (messages.length === 0) {
-    return (
-      <div className="message-list">
-        <div className="empty-chat">
-          <span>안내 대기 중</span>
-          <p>청년수당 사용, 제출, 자격 기준을 물어보세요.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="message-list">
+    <>
       {messages.map((message, index) => {
         const isStreamingPlaceholder =
           message.role === "assistant" && message.isStreaming && !message.content;
@@ -50,17 +39,13 @@ export function MessageList({
           >
             {message.role === "assistant" ? (
               <>
+                {message.response ? <AnswerStatus status={message.response.status} /> : null}
                 {message.content ? (
                   <AnswerContent content={message.content} />
                 ) : message.isStreaming ? (
                   <LoadingContent message={loadingMessage} />
                 ) : null}
-                {message.response ? (
-                  <SourceList
-                    sources={message.response.sources}
-                    status={message.response.status}
-                  />
-                ) : null}
+                {message.response ? <SourceList sources={message.response.sources} /> : null}
               </>
             ) : (
               <p>{message.content}</p>
@@ -73,8 +58,20 @@ export function MessageList({
           <LoadingContent message={loadingMessage} />
         </div>
       ) : null}
-    </div>
+    </>
   );
+}
+
+// API가 주는 status만 옮긴다. 가능/조건부 판정은 API에 없으므로 표시하지 않는다(SPEC).
+const STATUS_LABELS: Partial<Record<ChatResponse["status"], { label: string; tone: string }>> = {
+  blocked_by_policy: { label: "사용 제한 항목", tone: "danger" },
+  insufficient_pdf_evidence: { label: "책자에서 근거를 찾지 못함", tone: "warn" },
+};
+
+function AnswerStatus({ status }: { status: ChatResponse["status"] }) {
+  const info = STATUS_LABELS[status];
+  if (!info) return null;
+  return <p className={`answer-status ${info.tone}`}>{info.label}</p>;
 }
 
 const LOADING_STAGES = [

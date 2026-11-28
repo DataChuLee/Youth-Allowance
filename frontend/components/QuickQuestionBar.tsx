@@ -12,7 +12,7 @@ export function QuickQuestionBar({
   onSelect: (question: string) => void;
 }) {
   return (
-    <div className="quick-question-bar" aria-label="빠른 질문">
+    <div className="quick-question-bar" role="group" aria-label="빠른 질문">
       {QUESTIONS.map((question) => (
         <button disabled={disabled} key={question} onClick={() => onSelect(question)} type="button">
           {question}
