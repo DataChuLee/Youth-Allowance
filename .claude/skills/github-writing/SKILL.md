@@ -75,6 +75,6 @@ PR은 `.github/pull_request_template.md`를 따른다. 작성 예시가 필요�
 3. 제안·사실·미확인 사항이 구분되고, 근거 없는 성공 주장이 없는가?
 4. 남은 문제와 사람이 결정할 사항이 바로 보이는가?
 
-이 Skill 자체는 글 작성 기준이며, Cloudflare·LLM QA 판정은 포함하지 않는다.
+실제 화면 촬영과 첨부 요청은 `qa-evidence` 스킬을 사용한다. 이 Skill 자체는 글 작성 기준이며, Cloudflare·LLM QA 판정은 포함하지 않는다.
 
 참고 원칙: [Sentry pr-writer](https://github.com/getsentry/skills/blob/main/skills/pr-writer/SKILL.md), [GitHub 이슈 양식](https://github.com/github/awesome-copilot/blob/main/skills/github-issues/references/templates.md). 프로젝트의 검증·승인 절차가 우선한다.
