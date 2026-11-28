@@ -14,6 +14,12 @@ const GREETING =
 // fetch가 서버에 닿지 못하면 브라우저가 TypeError("Failed to fetch")를 던진다. 원문 대신 할 일을 알려 준다.
 const CONNECTION_ERROR = "답변 서버에 연결하지 못했습니다. 잠시 후 다시 보내 주세요.";
 
+// 공공서비스로서 근거의 한계와 개인정보 주의를 알린다.
+// "대화를 저장하지 않는다"는 쓰지 않는다: 질문과 최근 대화는 매 요청 OpenAI로 전송되고,
+// 실행 환경에 LANGSMITH_TRACING이 켜져 있으면 LangSmith에도 남는다(backend 코드로 보장할 수 없음).
+const INPUT_NOTE =
+  "안내책자를 바탕으로 한 안내입니다. 최종 판단은 청년수당 담당 기관에 확인하세요. 이름·연락처 같은 개인정보는 입력하지 마세요.";
+
 type FailedRequest = { message: string; question: string };
 
 export default function Page() {
@@ -141,6 +147,9 @@ export default function Page() {
 
       <div className="input-dock">
         <ChatInput disabled={isLoading} onSubmit={(question) => ask(question)} />
+        <p className="input-note" id="question-input-note">
+          {INPUT_NOTE}
+        </p>
       </div>
     </div>
   );

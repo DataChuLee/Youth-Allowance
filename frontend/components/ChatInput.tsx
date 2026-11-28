@@ -22,6 +22,7 @@ export function ChatInput({
       <input
         id="question-input"
         aria-label="청년수당 질문"
+        aria-describedby="question-input-note"
         disabled={disabled}
         onChange={(event) => setValue(event.target.value)}
         placeholder="궁금한 점을 입력하세요"

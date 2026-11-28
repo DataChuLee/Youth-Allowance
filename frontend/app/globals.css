@@ -30,7 +30,7 @@ html {
   -webkit-text-size-adjust: 100%;
   /* 위아래 고정 영역에 키보드 포커스가 가려지지 않게 (WCAG 2.4.11) */
   scroll-padding-top: 72px;
-  scroll-padding-bottom: 88px;
+  scroll-padding-bottom: 128px; /* 입력창 + 안내 문구(휴대폰에서 두 줄) */
 }
 
 body {
@@ -349,6 +349,14 @@ input {
   gap: 8px;
   max-width: calc(var(--column) - 2 * var(--gutter));
   margin: 0 auto;
+}
+
+.input-note {
+  max-width: calc(var(--column) - 2 * var(--gutter));
+  margin: 8px auto 0;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .chat-input input {

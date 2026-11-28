@@ -34,6 +34,16 @@ test("renders chatbot interface with brand header and greeting", () => {
       "청년수당을 쓰다 헷갈리는 점을 물어보세요. 안내책자 몇 쪽에 있는지도 함께 알려드려요.",
     ),
   ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "안내책자를 바탕으로 한 안내입니다. 최종 판단은 청년수당 담당 기관에 확인하세요. 이름·연락처 같은 개인정보는 입력하지 마세요.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText("청년수당 질문")).toHaveAccessibleDescription(
+    /개인정보는 입력하지 마세요/,
+  );
+  // 질문은 OpenAI(와 설정에 따라 LangSmith)로 전송되므로 저장 관련 약속은 하지 않는다
+  expect(screen.queryByText(/저장하지 않/)).not.toBeInTheDocument();
   expect(screen.queryByText(/AI Assistant/)).not.toBeInTheDocument();
   expect(screen.queryByText("PDF 안내책자 기반 답변")).not.toBeInTheDocument();
   expect(screen.getByLabelText("청년수당 질문")).toBeInTheDocument();
