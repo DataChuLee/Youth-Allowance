@@ -215,6 +215,19 @@ npm run dev
 
 프론트엔드는 기본적으로 `http://localhost:3001`에서 실행됩니다.
 
+### 4. 화면 증거 촬영 (선택, 개발 도구)
+
+UI 변경 PR에 수정 전후 화면을 첨부할 때 사용합니다. 저장소 루트에서 프로젝트 venv로 실행합니다.
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -e "./tools[qa]"
+.\venv\Scripts\python.exe -m playwright install chromium
+.\venv\Scripts\python.exe -m qa_evidence tmp/scenario.json --output tmp/evidence/run-01
+.\venv\Scripts\python.exe -m pytest tools/tests -q
+```
+
+시나리오 형식과 GitHub 첨부 방법은 `docs/QA_EVIDENCE.md`를 참고합니다.
+
 ## 검증 항목
 
 - `/health`가 정상 응답을 반환하는지 확인
@@ -230,6 +243,7 @@ npm run dev
 - `docs/PRD.md`: 제품 요구사항과 MVP 범위
 - `docs/architecture.md`: 시스템 구조, RAG 흐름, API 계약
 - `DESIGN.md`: UI 및 구현 설계 메모
+- `docs/QA_EVIDENCE.md`: 화면 증거 촬영·첨부 도구 사용법
 
 ## 보안 및 제한사항
 
