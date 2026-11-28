@@ -193,6 +193,12 @@ def test_harness_change_runs_harness_tests_first(repo, monkeypatch):
     ran.clear()
     gate.run_checks(repo, [".claude/hooks/guard.py"])
     assert [c[-1] for c in ran] == [".github/scripts/", "backend/tests"]
+    ran.clear()
+    gate.run_checks(repo, ["tools/qa_evidence/core.py"])
+    assert [c[-1] for c in ran] == ["tools/tests", "backend/tests"]
+    ran.clear()
+    gate.run_checks(repo, ["tools/pyproject.toml"])
+    assert [c[-1] for c in ran] == ["tools/tests", "backend/tests"]
 
 
 def test_review_still_matches_after_committing_part_of_reviewed_files(repo):
