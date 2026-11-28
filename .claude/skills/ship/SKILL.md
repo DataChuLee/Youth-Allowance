@@ -23,7 +23,7 @@ argument-hint: "[이슈번호]"
 4. **본문** — `.github/pull_request_template.md`의 안내와 `github-writing` 기준으로 작성해 `tmp/pr-body.md`에 Write 도구로 쓴다 (`.claude/`는 보호 경로라 CI에서 쓰기가 거부됨)
    - 작고 명확한 변경은 짧은 문단, 일반 변경은 동작·효과와 중요한 검증, 고위험 변경은 영향·위험·대응까지 설명한다. 고정 제목·항목 수를 강제하지 않는다
    - 비교가 도움 될 때만 표를 쓰고, 확보한 증거만 설명과 함께 첨부한다
-   - UI 변경이면(AGENTS.md) 스크린샷을 본문에 통합한다. 민감 정보는 가린다. 로컬 이미지 경로는 본문 파일 기준으로 맞추고, 다음 PR 명령에 해당 실제 파일마다 `--attach`를 추가한다
+   - UI 변경이면(AGENTS.md) `qa-evidence` 스킬로 화면을 촬영하고 PNG·검사 결과·마스킹을 확인해 본문에 통합한다. 민감 정보는 가린다. 로컬 이미지 경로는 본문 파일 기준으로 맞추고, 다음 PR 명령에 해당 실제 파일마다 `--attach`를 추가한다
    - 확인된 관련 이슈만 연결한다. 완전히 해결하면 `Closes #<번호>`, 부분 작업·참고는 `Refs #<번호>` (0이면 불필요한 '이슈 없음' 절 생략)
    - 핵심 변경: `git log main..HEAD --oneline`과 `git diff main...HEAD`의 전체 변경 기준
    - 리뷰 지적: `.claude/state/gate-log.jsonl`의 `review-rejected`/`review-approved` 기록을 **Read 도구로** 읽어

@@ -13,6 +13,7 @@ frontend/.next/
 /storage/
 /backend/storage/chroma/
 /backend/*.egg-info/
+/tools/*.egg-info/
 
 # 로컬 벡터 인덱스와 재생성 가능한 검색 산출물
 /backend/faiss_langchain_index/

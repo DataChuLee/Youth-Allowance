@@ -113,6 +113,10 @@ jobs:
       - name: Run harness tests
         run: python -m pytest .claude/hooks .github/scripts -q -p no:cacheprovider
 
+      # 브라우저 검사(-m browser)는 Chromium이 필요해 기본에서 제외 (tools/pyproject.toml addopts)
+      - name: Run QA evidence tool tests
+        run: python -m pytest tools/tests -q -p no:cacheprovider
+
       - name: actionlint (워크플로 문법·shellcheck)
         env:
           V: 1.7.12

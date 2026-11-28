@@ -20,6 +20,8 @@ MAX_RETRIES = 2
 VENV_PYTHONS = ("venv/Scripts/python.exe", "venv/bin/python")
 TEST_DIR = "backend/tests"
 HARNESS_DIRS = (".claude/hooks/", ".github/scripts/")
+# 개발 도구(qa_evidence). 자체 pyproject의 pytest 설정을 쓰므로 하네스 테스트와 따로 실행한다
+TOOLS_DIR = "tools/"
 # 리뷰 대상: backend(Python)와 frontend(Next.js) 코드, 의존성·무시 설정
 CODE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 CONFIG_NAMES = {
@@ -137,6 +139,12 @@ def run_checks(root: Path, files: list[str]) -> list[tuple[str, str]]:
     # guard·gate가 깨지면 모든 도구가 막힌다 → 하네스 코드를 바꿨으면 하네스 테스트를 먼저
     if any(f.endswith(".py") and f.startswith(HARNESS_DIRS) for f in files):
         checks.append(("harness pytest", [*pytest_cmd, *HARNESS_DIRS]))
+    # pytest 설정(tools/pyproject.toml)만 바뀌어도 테스트 수집이 달라지므로 함께 검사
+    if any(
+        (f.endswith(".py") and f.startswith(TOOLS_DIR)) or f == TOOLS_DIR + "pyproject.toml"
+        for f in files
+    ):
+        checks.append(("tools pytest", [*pytest_cmd, TOOLS_DIR + "tests"]))
     checks.append(("pytest", [*pytest_cmd, TEST_DIR]))
 
     failures = []
