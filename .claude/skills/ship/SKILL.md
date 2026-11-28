@@ -47,4 +47,4 @@ argument-hint: "[이슈번호]"
 ## 하지 않는 것
 - `gh pr merge`, `gh pr ready`, 자동 머지 — 머지와 ready 전환은 사람이 한다 (guard가 차단)
 - draft 없는 PR — guard가 차단
-- main 직접 push, force push — guard와 GitHub Ruleset이 차단
+- main·`work/consolidate-youth-rag` 직접 push, force push — guard가 차단
