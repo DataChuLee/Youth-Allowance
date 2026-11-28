@@ -56,3 +56,9 @@ test("keeps markdown bold titles readable inside list items", () => {
   expect(screen.getByText("월세")).toBeInTheDocument();
   expect(screen.getByText("임대차계약서")).toBeInTheDocument();
 });
+
+test("keeps the colon between a list title and its detail", () => {
+  const { container } = render(<AnswerContent content="- **월세**: 임대차계약서" />);
+
+  expect(container.querySelector("li")).toHaveTextContent("월세: 임대차계약서");
+});

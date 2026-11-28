@@ -1,50 +1,51 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import type { ChatResponse, Source } from "../lib/types";
+import { groupSourcesByPage } from "../lib/sources";
+import type { Source } from "../lib/types";
 
-export function SourceList({
-  sources,
-  status,
-}: {
-  sources: Source[];
-  status: ChatResponse["status"];
-}) {
-  if (sources.length === 0) return null;
+/** 답변 근거를 쪽수 탭으로 보여 준다. 한 번에 한 쪽만 펼친다. */
+export function SourceList({ sources }: { sources: Source[] }) {
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const panelId = useId();
+  const groups = groupSourcesByPage(sources);
 
-  return (
-    <div className="source-list">
-      {status === "blocked_by_policy" ? (
-        <div className="source-label">사용 제한 근거</div>
-      ) : null}
-      {sources.map((source, index) => (
-        <SourceItem
-          key={`${source.type}-${source.chunk_id}-${source.page}-${source.title}-${index}`}
-          source={source}
-        />
-      ))}
-    </div>
-  );
-}
+  if (groups.length === 0) return null;
 
-function SourceItem({ source }: { source: Source }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const openGroup = groups.find((group) => group.key === openKey);
 
   return (
-    <div className="source-item">
-      <div className="source-item-header">
-        <strong>
-          {source.title} p.{source.page}
-        </strong>
-        <button
-          aria-expanded={isOpen}
-          className="source-toggle"
-          onClick={() => setIsOpen((current) => !current)}
-          type="button"
-        >
-          {isOpen ? "접기" : "근거 보기"}
-        </button>
+    <div className="sources">
+      <div className="source-tabs">
+        {groups.map((group) => {
+          const isOpen = group.key === openKey;
+          return (
+            <button
+              aria-controls={isOpen ? panelId : undefined}
+              aria-expanded={isOpen}
+              // shortcut: 탭에는 쪽수만 쓴다(근거 책자가 하나). 책자가 둘 이상이 되면 이름을 함께 표시
+              aria-label={`${group.page}쪽 근거 보기`}
+              className="source-tab"
+              key={group.key}
+              onClick={() => setOpenKey(isOpen ? null : group.key)}
+              type="button"
+            >
+              {group.page}쪽
+            </button>
+          );
+        })}
       </div>
-      {isOpen ? <p className="source-excerpt">{source.excerpt}</p> : null}
+      {openGroup ? (
+        <div className="source-panel" id={panelId}>
+          <p className="source-panel-title">
+            {openGroup.title} {openGroup.page}쪽
+          </p>
+          {openGroup.excerpts.map((excerpt, index) => (
+            <blockquote className="source-quote" key={index}>
+              {excerpt}
+            </blockquote>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
