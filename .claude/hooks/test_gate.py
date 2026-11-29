@@ -52,6 +52,14 @@ def test_no_python_change_lets_claude_stop(repo):
     assert _stop(repo) is None
 
 
+@pytest.mark.parametrize("name", ["README.md", "frontend/README.md"])
+def test_docs_only_change_lets_claude_stop(repo, name):
+    path = repo / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("docs\n")
+    assert _stop(repo) is None
+
+
 def test_real_failing_test_is_caught(repo):
     _break_tests(repo)
     result = _stop(repo)
@@ -199,6 +207,40 @@ def test_harness_change_runs_harness_tests_first(repo, monkeypatch):
     ran.clear()
     gate.run_checks(repo, ["tools/pyproject.toml"])
     assert [c[-1] for c in ran] == ["tools/tests", "backend/tests"]
+
+
+def _record_runs(monkeypatch) -> list[tuple[list[str], Path]]:
+    ran = []
+
+    def fake_run(cmd, **kwargs):
+        ran.append((cmd, Path(kwargs["cwd"])))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(gate.subprocess, "run", fake_run)
+    return ran
+
+
+def test_frontend_only_change_runs_vitest_and_tsc_without_backend_pytest(repo, monkeypatch):
+    ran = _record_runs(monkeypatch)
+    gate.run_checks(repo, ["frontend/components/ChatInput.tsx"])
+    assert [c[-2:] for c, _ in ran] == [["run", "test"], ["tsc", "--noEmit"]]
+    assert all(cwd == repo / "frontend" for _, cwd in ran)
+
+
+def test_backend_only_change_runs_no_frontend_checks(repo, monkeypatch):
+    ran = _record_runs(monkeypatch)
+    gate.run_checks(repo, ["backend/app/x.py"])
+    assert [c[-1] for c, _ in ran] == ["backend/tests"]
+
+
+def test_frontend_change_does_not_let_claude_stop_unchecked(repo, monkeypatch):
+    path = repo / "frontend" / "components" / "X.tsx"
+    path.parent.mkdir(parents=True)
+    path.write_text("export {}\n")
+    called = []
+    monkeypatch.setattr(gate, "run_checks", lambda root, files: called.append(files) or [])
+    assert _stop(repo) is None
+    assert called == [["frontend/components/X.tsx"]]
 
 
 def test_review_still_matches_after_committing_part_of_reviewed_files(repo):

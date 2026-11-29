@@ -1,7 +1,7 @@
 """검증 게이트 훅. 재시도 횟수를 모델의 말이 아니라 파일(.claude/state/gate.json)로 센다.
 
 모드 (settings.json에서 첫 인자로 지정):
-  stop        Stop: 바뀐 .py가 있으면 (하네스 .py면 하네스 pytest 먼저) backend pytest·TODO 검사. 실패 시 2회까지 되돌려 보내고 3번째에 멈춤
+  stop        Stop: 바뀐 frontend 코드가 있으면 vitest·tsc, 바뀐 .py가 있으면 (하네스 .py면 하네스 pytest 먼저) backend pytest·TODO 검사. 실패 시 2회까지 되돌려 보내고 3번째에 멈춤
   reset       UserPromptExpansion(/gate-reset): 사람이 직접 입력했을 때만 재시도 횟수 초기화
   review-done PostToolUse(SubagentHandback)·SubagentStop(reviewer): reviewer 보고서가 "승인"이면 그 시점의 변경 해시 기록 → guard가 커밋 전에 대조
 """
@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -22,6 +23,7 @@ TEST_DIR = "backend/tests"
 HARNESS_DIRS = (".claude/hooks/", ".github/scripts/")
 # 개발 도구(qa_evidence). 자체 pyproject의 pytest 설정을 쓰므로 하네스 테스트와 따로 실행한다
 TOOLS_DIR = "tools/"
+FRONTEND_DIR = "frontend/"
 # 리뷰 대상: backend(Python)와 frontend(Next.js) 코드, 의존성·무시 설정
 CODE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 CONFIG_NAMES = {
@@ -34,6 +36,13 @@ CONFIG_NAMES = {
 # 모든 검사를 합친 제한. Stop 훅 timeout(600초)보다 짧아야 훅이 강제 종료되기 전에 실패로 셀 수 있다
 # (backend 테스트는 langchain import 탓에 캐시가 식으면 4분 가까이 걸린다)
 DEADLINE_SECONDS = 540
+
+
+def _frontend_code(name: str) -> bool:
+    return name.startswith(FRONTEND_DIR) and (
+        name.endswith(CODE_SUFFIXES)
+        or name in (FRONTEND_DIR + "package.json", FRONTEND_DIR + "package-lock.json")
+    )
 
 
 def _reviewable(name: str) -> bool:
@@ -145,11 +154,20 @@ def run_checks(root: Path, files: list[str]) -> list[tuple[str, str]]:
         for f in files
     ):
         checks.append(("tools pytest", [*pytest_cmd, TOOLS_DIR + "tests"]))
-    checks.append(("pytest", [*pytest_cmd, TEST_DIR]))
+    frontend = any(_frontend_code(f) for f in files)
+    # 프론트만 바뀌었으면 4분짜리 backend pytest는 건너뛴다
+    if any(f.endswith(".py") for f in files) or not frontend:
+        checks.append(("pytest", [*pytest_cmd, TEST_DIR]))
+    if frontend:
+        # Windows의 npm·npx는 .cmd라 which로 찾는다. 없으면 아래 OSError → 실행 실패로 셈
+        # npx --no: node_modules가 없을 때 레지스트리의 다른 'tsc' 패키지를 받지 않고 바로 실패. -- 가 없으면 npm이 --noEmit을 자기 설정으로 가져간다
+        npm, npx = shutil.which("npm") or "npm", shutil.which("npx") or "npx"
+        checks.append(("frontend vitest", [npm, "run", "test"], root / "frontend"))
+        checks.append(("frontend tsc", [npx, "--no", "--", "tsc", "--noEmit"], root / "frontend"))
 
     failures = []
     deadline = time.monotonic() + DEADLINE_SECONDS
-    for name, cmd in checks:
+    for name, cmd, *cwd in checks:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             failures.append(
@@ -159,7 +177,7 @@ def run_checks(root: Path, files: list[str]) -> list[tuple[str, str]]:
         try:
             result = subprocess.run(
                 cmd,
-                cwd=root,
+                cwd=cwd[0] if cwd else root,
                 capture_output=True,
                 encoding="utf-8",
                 errors="replace",
@@ -207,7 +225,7 @@ def stop(payload: dict, root: Path) -> dict | None:
     """Stop 훅 응답(JSON). None이면 그대로 멈춰도 됨."""
     session = str(payload.get("session_id", "unknown"))
     files = changed_files(root)
-    if not any(f.endswith(".py") for f in files):
+    if not any(f.endswith(".py") or _frontend_code(f) for f in files):
         return None
     state = load_state(root)
     entry = state.setdefault(session, {"attempts": 0, "passed_hash": None})
@@ -298,7 +316,7 @@ def review_done(payload: dict, root: Path) -> None:
     (_state_dir(root) / "review.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    # review.json은 마지막 리뷰만 남으므로, 라운드별 지적은 로그에 쌓아 PR 본문(ship)에 쓴다
+    # review.json은 마지막 리뷰만 남으므로, 라운드별 지적은 로그에 쌓아 PR 본문(agent-ship)에 쓴다
     _log(
         root,
         result="review-rejected" if rejected else "review-approved",
