@@ -20,7 +20,7 @@ AI-Native 개발 하네스 (원본: 바탕화면 `Claude Code setting`). 프로�
 - ruff·mypy는 아직 도입 전 (도입하면 `gate.py` `run_checks`와 이 절을 함께 갱신)
 
 ## 게이트 (훅이 강제)
-- 응답 종료 시: `.py`가 바뀌었으면 backend pytest + TODO 갱신 검사 (`.claude/hooks`·`.github/scripts` .py가 바뀌면 하네스 pytest 먼저)(TODO.md가 있는 기능 폴더만), 실패하면 최대 2회 재시도 후 멈춤
+- 응답 종료 시: `.py`가 바뀌었으면 backend pytest + TODO 갱신 검사, frontend 코드가 바뀌었으면 vitest + `tsc --noEmit` (프론트만 바뀌면 backend pytest 생략) (`.claude/hooks`·`.github/scripts` .py가 바뀌면 하네스 pytest 먼저)(TODO.md가 있는 기능 폴더만), 실패하면 최대 2회 재시도 후 멈춤
 - 커밋 시: 남은 변경 파일이 reviewer가 승인한 내용과 같아야 함 (파일별 해시라 나눠 커밋 가능)
 - 상태·로그: `.claude/state/` (gate.json, review.json, gate-log.jsonl) · 요약 `python .claude/hooks/observe.py`
 
