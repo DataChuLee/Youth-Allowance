@@ -316,7 +316,7 @@ def review_done(payload: dict, root: Path) -> None:
     (_state_dir(root) / "review.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    # review.json은 마지막 리뷰만 남으므로, 라운드별 지적은 로그에 쌓아 PR 본문(ship)에 쓴다
+    # review.json은 마지막 리뷰만 남으므로, 라운드별 지적은 로그에 쌓아 PR 본문(agent-ship)에 쓴다
     _log(
         root,
         result="review-rejected" if rejected else "review-approved",

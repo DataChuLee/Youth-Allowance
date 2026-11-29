@@ -1,11 +1,11 @@
 ---
-name: ship
+name: agent-ship
 description: "리뷰·커밋이 끝난 작업을 작업 브랜치(agent/·feature/·chore/·work/)로 push하고 draft PR을 만든다. 본문은 변경 규모에 맞게 작성한다. 머지는 사람이 한다."
 when_to_use: "'PR 올려줘', '올려줘', 'draft PR 만들어줘', 'ship', '푸시해줘', 이슈 작업이 끝나 사람에게 넘길 때. 예: '이슈 12 끝났으면 PR 올려줘'"
 argument-hint: "[이슈번호]"
 ---
 
-# Ship
+# Agent Ship
 
 본문 작성 전에 `github-writing` 스킬(`../github-writing/SKILL.md`)을 읽고 적용한다.
 
