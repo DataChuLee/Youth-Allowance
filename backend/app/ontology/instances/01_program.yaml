@@ -109,15 +109,15 @@ objects:
     citations: [CIT-P07-06]
 
   # ---- 제외 대상 (7쪽) ----
-  - {id: EXC-NONRESIDENT-01, type: Exclusion, names: [서울시 미거주자], order: 1, flag: non_resident, period_text: 신청일 기준, review_status: reviewed, citations: [CIT-P07-07]}
-  - {id: EXC-STUDENT-01, type: Exclusion, names: [재학생, 휴학생, 대학원생], order: 2, flag: student, review_status: reviewed, citations: [CIT-P07-08]}
-  - {id: EXC-INSURED-01, type: Exclusion, names: [고용보험에 가입된 3개월 초과 근로자, 주 30시간 초과 근로자], order: 3, flag: insured_worker, review_status: reviewed, citations: [CIT-P07-09]}
-  - {id: EXC-SIMILAR-01, type: Exclusion, names: [유사 사업 참여자], order: 4, flag: similar_program, period_text: 26년 3월 1일부터 사업 참여 종료일까지, review_status: reviewed, citations: [CIT-P07-10, CIT-P07-11]}
-  - {id: EXC-PAST-01, type: Exclusion, names: [2017~2025년 청년수당 사업참여자], order: 5, flag: past_participant, period_text: 생애 1회 지원, review_status: reviewed, citations: [CIT-P07-12]}
-  - {id: EXC-HIGHINCOME-01, type: Exclusion, names: [중위소득 150% 초과 가구 청년], order: 6, flag: high_income, review_status: reviewed, citations: [CIT-P07-13]}
-  - {id: EXC-LIVELIHOOD-01, type: Exclusion, names: [기초생활수급자, 차상위계층], order: 7, flag: basic_livelihood, review_status: reviewed, citations: [CIT-P07-14]}
-  - {id: EXC-UNEMPLOYMENT-01, type: Exclusion, names: [실업급여 수급 중인 자], order: 8, flag: unemployment_benefit, period_text: 청년수당 신청 시점부터 사업 참여 종료일까지, review_status: reviewed, citations: [CIT-P07-15]}
-  - {id: EXC-MILITARY-01, type: Exclusion, names: [군복무자, 사회복무요원], order: 9, flag: military, review_status: reviewed, citations: [CIT-P07-16]}
+  - {id: EXC-NONRESIDENT-01, type: Exclusion, names: [서울시 미거주자], order: 1, flag: non_resident, period_text: 신청일 기준, triggers: [residence_seoul=false], review_status: reviewed, citations: [CIT-P07-07]}
+  - {id: EXC-STUDENT-01, type: Exclusion, names: [재학생, 휴학생, 대학원생], order: 2, flag: student, triggers: [student_status=enrolled, student_status=on_leave, student_status=grad_school, student_status=open_university], review_status: reviewed, citations: [CIT-P07-08]}
+  - {id: EXC-INSURED-01, type: Exclusion, names: [고용보험에 가입된 3개월 초과 근로자, 주 30시간 초과 근로자], order: 3, flag: insured_worker, triggers: [flags=insured_worker], review_status: reviewed, citations: [CIT-P07-09]}
+  - {id: EXC-SIMILAR-01, type: Exclusion, names: [유사 사업 참여자], order: 4, flag: similar_program, period_text: 26년 3월 1일부터 사업 참여 종료일까지, triggers: [flags=similar_program], review_status: reviewed, citations: [CIT-P07-10, CIT-P07-11]}
+  - {id: EXC-PAST-01, type: Exclusion, names: [2017~2025년 청년수당 사업참여자], order: 5, flag: past_participant, period_text: 생애 1회 지원, triggers: [flags=past_participant], review_status: reviewed, citations: [CIT-P07-12]}
+  - {id: EXC-HIGHINCOME-01, type: Exclusion, names: [중위소득 150% 초과 가구 청년], order: 6, flag: high_income, triggers: [income_band=gt_150], review_status: reviewed, citations: [CIT-P07-13]}
+  - {id: EXC-LIVELIHOOD-01, type: Exclusion, names: [기초생활수급자, 차상위계층], order: 7, flag: basic_livelihood, triggers: [flags=basic_livelihood], review_status: reviewed, citations: [CIT-P07-14]}
+  - {id: EXC-UNEMPLOYMENT-01, type: Exclusion, names: [실업급여 수급 중인 자], order: 8, flag: unemployment_benefit, period_text: 청년수당 신청 시점부터 사업 참여 종료일까지, triggers: [flags=unemployment_benefit], review_status: reviewed, citations: [CIT-P07-15]}
+  - {id: EXC-MILITARY-01, type: Exclusion, names: [군복무자, 사회복무요원], order: 9, flag: military, triggers: [flags=military], review_status: reviewed, citations: [CIT-P07-16]}
 
   # ---- 예외 (7쪽) ----
   - id: EXP-VETERAN-01
@@ -126,6 +126,7 @@ objects:
     effect: extend
     max_value: 37
     condition: 군 복무기간에 따라 최대 만 37세까지 신청 가능
+    triggers: [is_veteran=true]
     review_status: reviewed
     citations: [CIT-P07-02]
   - id: EXP-SHORTTERM-01
@@ -133,6 +134,7 @@ objects:
     names: [단기근로자, 아르바이트]
     effect: allow_if
     condition: 주 30시간 이하 또는 3개월 이하 단기근로자는 근로계약서 제출 시 신청 가능
+    triggers: [employment_status=short_term]
     review_status: reviewed
     citations: [CIT-P07-05]
   - id: EXP-OPENUNIV-01
@@ -140,6 +142,7 @@ objects:
     names: [방송통신대학, 사이버대학, 학점은행제]
     effect: allow
     condition: 방송통신대학·사이버대학·학점은행제 재학은 신청 가능
+    triggers: [student_status=open_university]
     review_status: reviewed
     citations: [CIT-P07-08]
 

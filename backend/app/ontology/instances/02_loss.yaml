@@ -42,7 +42,7 @@ objects:
     citations: [CIT-P07-15, CIT-P09-11, CIT-P33-01]
   - {id: LOS-QUIT-01, type: LossReason, names: [자진 포기], event: voluntary_quit, report_type: other, review_status: reviewed, citations: [CIT-P33-01, CIT-P31-01]}
 
-  - {id: EXP-OPENUNIV-LOSS-01, type: Exception, names: [방송통신대학·사이버대학·학점은행제 진학], effect: maintain, condition: 이 학교로 진학하면 자격 유지, review_status: reviewed, citations: [CIT-P09-03]}
+  - {id: EXP-OPENUNIV-LOSS-01, type: Exception, names: [방송통신대학·사이버대학·학점은행제 진학], effect: maintain, condition: 이 학교로 진학하면 자격 유지, triggers: [education_kind=open_university], review_status: reviewed, citations: [CIT-P09-03]}
 
   - id: BEN-BONUS-01
     type: Benefit

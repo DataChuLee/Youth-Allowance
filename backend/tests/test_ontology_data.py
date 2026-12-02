@@ -195,3 +195,25 @@ def test_audit_event_whitelist_matches_check_loss_schema() -> None:
     action = load_schema(SCHEMA_PATH).action_type("check_loss")
 
     assert set(AUDIT_EVENTS) == set(action.input_schema["event"]["allowed"])
+
+
+# ---- ④ 판정 핸들러가 쓰는 입력 연결(triggers) ----
+
+TRIGGER_FORMAT = re.compile(r"^[a-z_]+=[A-Za-z0-9_]+$")
+
+
+def test_real_data_all_nine_exclusions_have_triggers() -> None:
+    objects, _ = _objects_and_links()
+    exclusions = [o for o in objects if o["type"] == "Exclusion"]
+
+    assert len(exclusions) == 9
+    assert [o["id"] for o in exclusions if not o.get("triggers")] == []
+    assert [t for o in exclusions for t in o["triggers"] if not TRIGGER_FORMAT.match(t)] == []
+
+
+def test_real_data_input_exceptions_have_triggers() -> None:
+    objects, _ = _objects_and_links()
+    by_id = {o["id"]: o for o in objects}
+    expected = ["EXP-VETERAN-01", "EXP-SHORTTERM-01", "EXP-OPENUNIV-01", "EXP-OPENUNIV-LOSS-01"]
+
+    assert [i for i in expected if not by_id[i].get("triggers")] == []
