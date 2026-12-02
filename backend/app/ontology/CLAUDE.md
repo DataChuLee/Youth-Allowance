@@ -24,6 +24,7 @@
 | `errors.py` | 404 not_found · 422 invalid · 503 unavailable · 500 handler_error · 501 not_implemented |
 | `layer.py` | `OntologyLayer`: ontology.db의 meta_* 테이블을 읽어 `list_types`·`get_objects`(필터·follow·depth)·`run_action`(검증→핸들러→감사). 핸들러용 `get_object`·`links_of` |
 | `api.py` | 범용 주소 3개 + `get_layer()`(Depends, 핸들러 레지스트리 `default_handlers()`) |
+| `handlers/` | ④ 판정 핸들러 6개(eligibility·spending·loss·bonus·rounds·exceptions) + `common.py`(best_verdict·triggers_match·citation_ids_of). `HANDLERS`는 handler_key → 함수 |
 
 ## 의존성 / 연관 모듈
 - 의존: `app.core.config`(DB 경로), SQLAlchemy, PyYAML
@@ -36,6 +37,9 @@
 - 레이어는 요청마다 읽기 전용(sqlite `mode=ro`) 연결을 열고 닫는다. 재빌드(os.replace)를 막지 않기 위해서다
 - 응답의 근거는 쪽수와 원문 인용(quote)을 함께 준다(사용자 결정 2026-12-02). `public: false` 속성은 응답·필터·근거 목록에서 빠지고, 핸들러만 `get_object(..., include_private=True)`로 읽는다. 지금 비공개 속성은 없다. 역방향 링크는 `follow=^링크명`
 - 감사 result는 화이트리스트(verdict·status·citation_ids·`*_id`·`*_ids` 등)만 남긴다. 응답에는 핸들러 결과를 그대로 준다
+- 핸들러는 객체 ID를 코드에 쓰지 않는다(테스트로 검사). 객체는 속성(kind·event·kind=card 등)과 링크로 찾고, 입력↔제외·예외 연결은 데이터의 `triggers`("필드=값", list 입력은 포함 여부)로 한다. 코드에 있는 것은 판정 절차(SPEC ④의 단계 순서)와 요건 kind↔입력 대응표뿐이다
+- 판정 근거 객체(요건·제외·예외·지출 항목·혜택·회차)가 draft면 unclear이고, allowed는 쓴 데이터가 모두 reviewed일 때만 나온다. 계좌 행위는 결제수단과 무관하지만 결제수단을 주면 일괄 금지(blanket_verdict)를 먼저 적용한다. planned 혜택은 판정에 쓰지 않는다. 증빙서류는 판정 근거가 아니라 안내 정보라 draft여도 판정은 그대로 두고 `evidence[].review_status`로 표시한다
+- 핸들러가 던진 OntologyInvalidError·NotFound는 422·404 그대로 응답하고 감사는 rejected
 - 쪽 번호는 안내책자 인쇄 쪽 = PDF 쪽(1~35)
 - 객체의 `citations`는 `cited_by` 링크로도 저장한다
 - `03_spending.yaml`은 rules/spending.yaml(사람 검토)에서 변환했다. 이후 바뀐 판정은 건강보험료 계좌이체 conditional뿐이다
