@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.ontology.audit import filter_audit_result, record_audit
+from app.ontology.audit import OBJECT_ID, filter_audit_result, record_audit
 from app.ontology.errors import (
     OntologyHandlerError,
     OntologyInvalidError,
@@ -207,7 +207,8 @@ class OntologyLayer:
         list_filters: list[tuple[str, str]] = []
         for key, raw in filters.items():
             prop = object_type.properties.get(key)
-            if prop is None:
+            if prop is None or not prop.public:
+                # 비공개 속성은 필터로도 쓰지 않는다(값을 맞히는 질의가 되지 않게).
                 raise OntologyInvalidError(f"정의되지 않은 속성 필터입니다: {key}")
             if prop.datatype in ("list", "json"):
                 list_filters.append((key, raw))  # JSON 텍스트라 파이썬에서 비교한다
@@ -275,7 +276,8 @@ class OntologyLayer:
         obj["links"] = {follow: linked}
 
     def links_of(self, object_id: str, link_type: str, *, reverse: bool = False) -> list[dict]:
-        """핸들러용: 객체의 링크(대상 객체·props·citation_ids)."""
+        """핸들러용: 객체의 링크(대상 객체·props·citation_ids). 대상 객체에 비공개 속성은 없다.
+        원문 인용이 필요하면 get_object(id, include_private=True)를 쓴다."""
         conn = self._connect()
         try:
             meta = self._metadata(conn)
@@ -329,12 +331,19 @@ class OntologyLayer:
             raise OntologyHandlerError(f"액션 실행에 실패했습니다: {name}") from exc
 
         # 응답에는 핸들러 결과를 그대로 주고, 감사에는 판정·객체 ID·근거만 남긴다(SPEC 질문 1).
-        record_audit(self.audit_db_path, **audit, result=filter_audit_result(result),
-                     citation_ids=list(result.get("citation_ids") or []), status="ok")
+        kept = filter_audit_result(result)
+        record_audit(self.audit_db_path, **audit, result=kept, citation_ids=_id_list(result.get("citation_ids")), status="ok")
         return {"action": name, "result": result}
 
 
 # ---- 순수 함수 ----
+
+def _id_list(value: Any) -> list[str]:
+    """객체 ID 목록만 받는다. 문자열 하나 등 다른 형식은 버린다(글자 단위로 쪼개지 않게)."""
+    if isinstance(value, list) and all(isinstance(v, str) and OBJECT_ID.match(v) for v in value):
+        return list(value)
+    return []
+
 
 def _coerce(prop: _Property, raw: str) -> Any:
     """쿼리 문자열 값을 속성 타입으로 바꾼다. 바꿀 수 없으면 422."""

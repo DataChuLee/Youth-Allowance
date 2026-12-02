@@ -974,3 +974,18 @@ def test_layer_with_broken_db_raises_unavailable(tmp_path) -> None:
 
     with pytest.raises(OntologyUnavailableError):
         OntologyLayer(db, tmp_path / "audit.db").list_types()
+
+
+def test_get_objects_with_private_property_filter_raises_invalid(layer) -> None:
+    # 비공개 값(원문 인용)을 맞히는 질의가 되지 않도록 필터로도 쓸 수 없다.
+    with pytest.raises(OntologyInvalidError):
+        layer.get_objects("Citation", filters={"quote": "만 19~34세"})
+
+
+def test_run_action_with_string_citation_ids_does_not_split_characters(paths) -> None:
+    layer = OntologyLayer(paths["db"], paths["audit"],
+                          handlers={"spending": lambda layer, payload: {"verdict": "allowed", "citation_ids": "CIT-P07-01"}})
+
+    layer.run_action("evaluate_spending", {"target_id": "SPD-RENT-01"})
+
+    assert json.loads(action_audit_rows(paths["audit"])[-1]["citation_ids_json"]) == []

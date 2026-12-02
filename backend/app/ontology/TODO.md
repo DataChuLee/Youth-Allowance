@@ -57,6 +57,8 @@
   - 데이터 회귀 테스트: 질문 7 재검토 6종 reviewed, 건강보험료 이체 conditional·증빙, 5회차 8/28, rules 대비 바뀐 판정은 건강보험료 이체 1건뿐
 - 2026-12-02 후속 재검토(✅ 승인). 반영: 감사 event 값이 문자열이 아니면 버림(TypeError 방지), 감사 기록 실패가 원래 빌드 오류를 가리지 않음, Citation에는 review_status 기본값을 넣지 않음
 - 2026-12-02 ③ API 리뷰(❌→수정). 반영: 원문 인용이 Citation 조회·follow=cited_by로 나가던 문제 → 메타데이터 `public: false`, 감사 ok result 화이트리스트, 핸들러 결과가 dict가 아니면 500+error 감사, dict가 아닌 payload도 rejected 감사, Citation 테이블 이름을 메타에서 읽고 요청당 1회, 메타 없는 DB는 503, 액션 입력 float·모르는 datatype 처리, 메타에 없는 타입·필터·링크는 인스턴스 SQL을 실행하지 않음을 테스트로 확인
+- 2026-12-02 ③ 재검토(✅ 승인) 후속: 비공개 속성은 필터로도 422, 감사 citation_ids는 객체 ID 목록일 때만 저장(문자열을 글자로 쪼개지 않음), links_of docstring
+- ④ 할 일: 감사 RESULT_KEYS 중 status·warnings·errors·counts의 값 형식(enum·ID 목록)을 핸들러 구현 때 정하고 테스트로 고정
 - ③ 남은 제안: POST 본문이 JSON 객체가 아니면 FastAPI 422(감사 없음) — 입력 검증에 포함할지 SPEC에서 정하기, 같은 쿼리 키를 여러 번 주면 마지막 값만 씀
 - "응답에는 원문 인용을 넣지 않는다"는 승인된 계획에는 있으나 SPEC 본문에는 없다 → SPEC에 한 줄 추가 여부는 사람이 정한다
 - 미반영(다음 절로 이동): 링크 근거 누락 경고, 미참조 Citation, effect=extend 구분, Windows 재빌드
