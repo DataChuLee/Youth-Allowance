@@ -28,7 +28,7 @@
 | SimilarProgram | `SIM` | 중복 참여 불가 사업 | 7·9 | agency |
 | SelectionRule | `SEL` | 예산 초과 시 우선 선정·정렬 기준 | 7 | priority_order, basis |
 | LossReason | `LOS` | 참여 중 자격 상실 사유 | 9·33 | definition, report_type(취·창업·타사업참여·입대·진학·기타) |
-| Benefit | `BEN` | 지원금·취업성공금·성과보상금(안) | 7·9·28·33 | amount, unit, ratio, cutoff_day, full_if_remaining, status(confirmed·planned) |
+| Benefit | `BEN` | 지원금·취업성공금·성과보상금(안) | 7·9·28·30·31·33 | amount, unit, ratio, cutoff_day, full_if_remaining, status(confirmed·planned) |
 | PaymentRound | `RND` | 지급 회차 1~6 | 8·20·23 | round_no, pay_date, report_start, report_end, monitoring_start |
 | Obligation | `OBL` | 참여자 의무(필수 이행, 자기성장기록서, 근로계약서, 현금 증빙, 상실 신고, 설문) | 5·8·20·22 | stage(pre_selection·participation), frequency, deadline_text |
 | Consequence | `CSQ` | 위반 결과(자동 미선정, 지급 중단, 환수, 불인정·복원) | 5·8·9·13·24 | kind, timing |
@@ -104,10 +104,11 @@
 `Benefit.status=planned`(2027 성과보상금(안))는 판정에 쓰지 않는다. 답변할 때는 "검토 중"으로만 안내한다.
 
 **취업성공금 계산** (9·33쪽)
+0. 신고일이 4/21 이하면 1회차 특례(30·31쪽)로 미참여 처리이고, 금액은 unclear다.
 1. 지급일 D: 신고일이 그 달 10일 이하면 그 달의 회차 지급일, 11일 이상이면 다음 달의 회차 지급일이다.
 2. 남은 회차 = 6 − (지급일이 D보다 앞선 회차 수)
 3. 금액: 남은 회차가 1이면 50만 원 전액, 2 이상이면 남은 회차 × 50만 원 × 50%다. D가 6회차 지급일보다 뒤면 0원이다(지급할 회차 없음).
-- 예(9쪽): 6/12 신고 → D=7/29, 앞선 회차 3개(4/29·5/29·6/29) → 남은 3회 → 75만 원
+- 예(9쪽 예시 ①): 6/12 신고 → D=7/29, 앞선 회차 3개(4/29·5/29·6/29) → 남은 3회 → 75만 원
 - 전제: 신고 전 회차는 모두 지급됐다고 본다. 지급 중단 이력은 입력으로 받지 않는다.
 - 지급 조건: 신고 유형이 취·창업이어야 하고, 사업 참여 후기를 작성해야 한다(9쪽).
 
@@ -148,11 +149,15 @@
 | 33 | FAQ 자격 상실·종료 | Faq, LossReason, Benefit |
 | 34 | 서울청년센터 17곳 | Contact |
 
-**책자 안의 불일치** (데이터에 양쪽 인용을 모두 남기고, 판정 규칙은 질문 7 결정에 따른다)
-- 20쪽은 기록서 미제출 시 "예외 없음, 연장 없음"이라고 한다. 24쪽은 수술·입원·사망 시 기한 연장을 예외적으로 허용한다.
-- 20쪽은 미제출 시 "다음 회차부터" 지급 중단이라고 한다. 32쪽은 "해당 월부터"라고 한다.
-- 실업급여 수급은 9쪽 자격 상실 사유 목록에 없다. 33쪽에는 "기타" 신고 사유로 나온다(7쪽 제외 대상 8번과 연결된다).
-- 건강보험료는 12쪽 사용 가능 항목에 있다. 하지만 13쪽 계좌이체 허용 표에는 없다(현행 rules도 unclear).
+**책자 안의 불일치와 판정** (2026-12-02 재검토. 해당 쪽을 확대해 다시 읽고 판단을 고쳤다. 판정은 질문 7 "재검토 후 결정"에 따른다)
+| 주제 | 책자 내용 | 판정 |
+|---|---|---|
+| 기록서 제출 기한 | 20쪽 "(예외 없음, 연장 없음)" ↔ 24쪽 "제출 기한 연장(예외적 허용)" | 일반 원칙과 명시된 예외다. 24쪽 조건(본인 수술·입원 또는 직계가족·배우자·형제자매 사망, 마감 후 2일 이내 신청, 발생일이 마감 기준 2주 이내)을 만족할 때만 연장한다 |
+| 미제출 시 지급 중단 시점 | 20쪽 "다음 회차부터" ↔ 32쪽 "해당 월부터" | 모순이 아니다. 22쪽 예시(1회차 기록서 5/11~6/10 미제출 → 6/29부터 미지급)처럼 둘 다 "놓친 마감일 이후 첫 지급일"을 가리킨다. 그 날부터 중단으로 판정한다 |
+| 실업급여 수급 | 9쪽 상실 사유 목록에 없음 ↔ 7쪽 제외 대상 8번 "신청 시점부터 사업 참여 종료일까지", 33쪽 "기타(타 시도 이사, 실업급여 수급, 자진 포기 등)" | 모순이 아니다. 9쪽 목록은 전부가 아니고 신고서 유형에 "기타"가 있다. 자격 상실, 신고 유형 "기타"로 판정한다 |
+| 건강보험료 계좌이체 | 13쪽 이체 허용 표에 이름이 없음 ↔ 12쪽 "공과금(세금 및 연금 제외)", 13쪽 "주거비, 생활공과금, 교육비 3개 항목", 14쪽 국민건강보험 고지서 유효성 기준 | 공과금 경로로 conditional이다. 증빙은 국민건강보험 고지서 + 이체확인증이다. rules 기준선(unclear)과 달라지므로 eval에서 차이를 표시하고 정답 레이블도 conditional로 바꾼다 |
+| 취업성공금 지급일 | 9쪽 예시 ②("7월 11일 ~ 8월 10일 자격 상실 신고 : 8월 29일 취업 성공금 지급")와 33쪽 표 "8월 29일" ↔ 9쪽 규칙 문장 "당월/다음 달 청년수당 지급일", 3·8·20·23쪽 5회차 지급일 8/28(금) | 규칙 문장과 회차표를 따른다(8/28). 8/29 예시 두 곳은 표기 오류 가능 근거로 함께 인용한다 |
+| 첫 회차 신고 기준일 | 33쪽 "10일 기준" ↔ 30쪽 Q1·31쪽 Q7 "4/21(화)까지 신고 시 4월분 미지급, 미신고 시 지급 후 환수·취소 불가" | 1회차만 기준일이 4/21인 특례다. 4/21까지 신고하면 미참여 처리다. 이때 취업성공금은 책자에 근거가 없어 unclear다 |
 
 ### ② DB
 - SQLite와 SQLAlchemy 2.0을 쓴다(확정).
@@ -184,7 +189,7 @@
   2. 대상이 RestrictedIndustry이거나 `belongs_to_industry`로 업종에 걸리고 경로가 카드면 prohibited
   3. 대상이 AccountAction이면 그 verdict
   4. 경로가 카드면 `SpendingCategory.card_verdict`
-  5. 카드 외 경로는 명시된 `payment_rule.verdict`(unclear도 명시값으로 쓴다. 예: 건강보험료 × 계좌이체 = unclear)
+  5. 카드 외 경로는 명시된 `payment_rule.verdict`(unclear도 명시값이다. 명시된 값은 default_verdict보다 우선한다)
   6. `payment_rule`이 없으면 `PaymentMethod.default_verdict`(예: 계좌이체·보전 prohibited)
   7. 그것도 없으면 unclear
   - `payment_id`가 없으면(결제수단을 모름) 카드·계좌이체·보전 경로를 모두 판정하고, allowed → conditional → unclear → prohibited 순서로 가장 유리한 결과를 고른다(rules 기준선과 같음).
@@ -244,23 +249,28 @@
 - [ ] 식비를 카드로 내면 `card_verdict`인 allowed다.
 - [ ] 식비를 계좌이체로 내면 `payment_rule`이 없어 `default_verdict`인 prohibited다.
 - [ ] 이월(AccountAction)은 conditional이고, 조건(자기성장기록서 이월사유 작성)이 반환된다.
-- [ ] 건강보험료 계좌이체는 명시된 `payment_rule(verdict=unclear)`로 unclear다. default_verdict보다 우선한다(현행 rules와 같음).
+- [ ] 건강보험료 계좌이체는 명시된 `payment_rule(verdict=conditional)`로 conditional이고, 증빙으로 국민건강보험 고지서와 이체확인증 ID가 반환된다(12·13·14쪽). rules 기준선(unclear)과 다르다.
+- [ ] 명시된 `payment_rule(verdict=unclear)`가 있으면 default_verdict보다 우선해 unclear다(테스트용 인스턴스로 확인).
 - [ ] 해외 생성형 AI 구독료는 카드 prohibited, 보전 conditional이다.
 - [ ] `payment_rule`도 없고 그 PaymentMethod의 `default_verdict`도 없는 조합은 unclear다.
 - [ ] 해외 생성형 AI 구독료를 결제수단 없이 물으면 보전 경로의 conditional이다.
 - [ ] 진학했는데 방송통신대학이면 `check_loss`가 `status=maintained`를 반환한다.
 - [ ] event=employment이면 상실(lost)이고 취업성공금 대상이다. event=relocation이면 상실이지만 취업성공금 대상이 아니다.
-- [ ] event=unemployment_benefit은 draft 인스턴스라 unclear다(질문 7(c)).
+- [ ] event=unemployment_benefit이면 lost이고 신고 유형은 기타다(7·9·33쪽, 질문 7(c)).
 - [ ] `calc_employment_bonus(2026-06-12)`는 750,000원과 2026-07-29를 반환한다(9쪽 예시).
 - [ ] `calc_employment_bonus(2026-08-05)`는 D=8/28, 남은 2회라 500,000원(2 × 50만 × 50%)을 반환한다.
 - [ ] `calc_employment_bonus(2026-09-05)`는 D=9/29, 남은 1회라 500,000원 전액을 반환한다(마지막 회차 예외).
 - [ ] `calc_employment_bonus(2026-06-10)`은 D=6/29(남은 4회, 1,000,000원), `(2026-06-11)`은 D=7/29(남은 3회, 750,000원)다(10일 경계).
 - [ ] `calc_employment_bonus(2026-09-11)`은 지급할 회차가 없어 0원이다.
+- [ ] `calc_employment_bonus(2026-04-22)`는 D=5/29, 남은 5회라 1,250,000원이다.
+- [ ] `calc_employment_bonus(2026-07-15)`는 지급일 2026-08-28을 반환하고, 9쪽 예시 ②와 33쪽 "8월 29일" Citation이 함께 반환된다.
+- [ ] `calc_employment_bonus(2026-04-21)`은 4/21 특례로 unclear다(경계값, 4/22와 짝).
+- [ ] `check_eligibility`에 `unemployment_benefit` 플래그를 주면 prohibited이고 7쪽 제외 대상 8번이 근거로 나온다.
 - [ ] `calc_employment_bonus`에 4~10월 밖의 날짜(`2026-03-01`, `2026-11-01`)를 주면 422다.
 - [ ] `find_round(2026-07-11)`은 3회차 작성 기간(7/11~8/10)을 반환한다.
 - [ ] `find_round(2026-03-01)`은 422다.
 - [ ] `explain_exceptions(OBL-RECORD-01)`이 24쪽 기한 연장 예외(`EXP-EXTENSION-01`)를 포함한다(질문 7(a)).
-- [ ] `GET /objects/Consequence?id=CSQ-RECORD-STOP-01`의 `timing`은 unclear이고, citation에 20쪽과 32쪽이 모두 있다(질문 7(b)).
+- [ ] `GET /objects/Consequence?id=CSQ-RECORD-STOP-01`의 `timing`은 "놓친 마감일 이후 첫 지급일"이고, citation에 20·22·32쪽이 있다(질문 7(b)).
 - [ ] `check_eligibility`에 `similar_program` 플래그가 있으면 prohibited이고 `EXC-SIMILAR-01`이 근거로 나온다.
 - [ ] `draft` 인스턴스만 걸리는 판정은 unclear다.
 
@@ -312,6 +322,7 @@
    결정(사용자, 2026-12-02): 분리한다(`backend/audit.db`). 온톨로지 DB는 재빌드할 때 통째로 새로 만들기 때문이다.
 7. 책자 안의 불일치(위 목록)는 어떻게 판정할까?
    결정(사용자, 2026-12-02 — 제안대로): (a) 기록서 기한은 24쪽 예외 규칙을 적용한다(구체 조항 우선). (b) 중단 시점은 판정하지 않고 두 문장을 모두 근거로 보여준다(unclear). (c) 실업급여 수급은 LossReason으로 두되 `review_status: draft`로 두고 사람이 확인한다. (d) 건강보험료 계좌이체는 unclear를 유지한다.
+   재검토 후 결정(사용자, 2026-12-02): (a)는 유지한다. (b)는 "놓친 마감일 이후 첫 지급일부터 중단"으로 판정한다(20·22·32쪽). (c)는 자격 상실, 신고 유형 "기타"로 판정한다(7·9·33쪽). (d)는 conditional로 바꾼다(국민건강보험 고지서 + 이체확인증, 12·13·14쪽). 추가: 취업성공금 지급일은 회차표 기준(8/28)으로 하고, 1회차 신고 기준일 4/21 특례를 넣는다(4/21까지 신고하면 취업성공금은 unclear). 원래 결정 (c)의 "draft로 두고 사람이 확인"은 이 결정으로 대체한다. 이 재검토에서 사용자가 판정을 정한 인스턴스(기록서 기한 연장, 지급 중단 시점, 실업급여 상실, 건강보험료 계좌이체, 4/21 특례, 회차표 지급일)는 `review_status: reviewed`로 적재한다.
 8. 회차·날짜 범위: 책자는 2026년 1차(4~10월) 기준이다. 웹 공고에는 2차 회차 일정도 있다.
    결정(사용자, 2026-12-02 — 제안대로): 책자에 있는 1차 일정만 적재한다. 2차 일정은 범위 밖이다.
 
