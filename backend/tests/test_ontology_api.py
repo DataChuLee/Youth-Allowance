@@ -89,7 +89,8 @@ SCHEMA_DOC = {
             "label_ko": "책자 근거",
             "properties": [
                 {"name": "page", "datatype": "int", "required": True, "min": 1, "max": 35},
-                {"name": "quote", "datatype": "text", "required": True, "public": False},
+                {"name": "quote", "datatype": "text", "required": True},
+                {"name": "ocr_note", "datatype": "text", "public": False},
             ],
         },
     ],
@@ -307,15 +308,14 @@ def test_get_objects_by_id_returns_properties_and_citation_pages(client) -> None
         "min_value": 19,
         "max_value": 34,
         "review_status": "reviewed",
-        "citations": [{"id": "CIT-P07-01", "page": 7}],
+        "citations": [{"id": "CIT-P07-01", "page": 7, "quote": "만 19~34세"}],
     }]
 
 
-def test_get_objects_by_id_omits_citation_quote(client) -> None:
+def test_get_objects_by_id_returns_citation_page_and_quote(client) -> None:
     response = client.get(f"{BASE}/objects/Requirement", params={"id": "REQ-AGE-01"})
 
-    assert "quote" not in response.text
-    assert "만 19~34세" not in response.text
+    assert response.json()[0]["citations"] == [{"id": "CIT-P07-01", "page": 7, "quote": "만 19~34세"}]
 
 
 def test_get_objects_follow_reverse_exception_of_includes_exception(client) -> None:

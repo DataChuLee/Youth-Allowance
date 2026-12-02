@@ -97,7 +97,8 @@ SCHEMA_DOC = {
             "label_ko": "책자 근거",
             "properties": [
                 {"name": "page", "datatype": "int", "required": True, "min": 1, "max": 35},
-                {"name": "quote", "datatype": "text", "required": True, "public": False},
+                {"name": "quote", "datatype": "text", "required": True},
+                {"name": "ocr_note", "datatype": "text", "public": False},
             ],
         },
     ],
@@ -159,7 +160,7 @@ SCHEMA_DOC = {
 def citation_doc() -> dict:
     return {
         "objects": [
-            {"id": "CIT-P07-01", "type": "Citation", "page": 7, "quote": "만 19~34세"},
+            {"id": "CIT-P07-01", "type": "Citation", "page": 7, "quote": "만 19~34세", "ocr_note": "표 안 문장"},
             {"id": "CIT-P13-01", "type": "Citation", "page": 13, "quote": "현금 사용(계좌이체)은"},
         ],
         "links": [],
@@ -394,15 +395,15 @@ def test_get_objects_with_id_returns_properties_and_citation_pages(layer) -> Non
         "max_value": 34,
         "unit": "만 나이",
         "review_status": "reviewed",
-        "citations": [{"id": "CIT-P07-01", "page": 7}],
+        "citations": [{"id": "CIT-P07-01", "page": 7, "quote": "만 19~34세"}],
     }]
 
 
-def test_get_objects_with_id_omits_citation_quote(layer) -> None:
+def test_get_objects_with_id_returns_citation_quote(layer) -> None:
     objects = layer.get_objects("Requirement", object_id="REQ-AGE-01")
 
-    assert "quote" not in objects[0]["citations"][0]
-    assert "만 19~34세" not in json.dumps(objects, ensure_ascii=False)
+    assert objects[0]["citations"][0] == {"id": "CIT-P07-01", "page": 7, "quote": "만 19~34세"}
+    assert "표 안 문장" not in json.dumps(objects, ensure_ascii=False)  # 비공개 속성은 근거 목록에도 없다
 
 
 def test_get_objects_with_unset_property_omits_none_values(layer) -> None:
@@ -546,7 +547,7 @@ def test_get_objects_follow_reverse_link_returns_source_objects(layer) -> None:
     assert entries[0]["props"] == {}
     assert entries[0]["object"]["type"] == "Exception"
     assert entries[0]["object"]["effect"] == "allow"
-    assert entries[0]["object"]["citations"] == [{"id": "CIT-P07-01", "page": 7}]
+    assert entries[0]["object"]["citations"] == [{"id": "CIT-P07-01", "page": 7, "quote": "만 19~34세"}]
 
 
 def test_get_objects_follow_forward_link_returns_target_objects(layer) -> None:
@@ -870,7 +871,7 @@ def test_real_data_requirement_age_returns_values_and_page_seven(real_layer) -> 
     assert obj["min_value"] == 19
     assert obj["max_value"] == 34
     assert 7 in {c["page"] for c in obj["citations"]}
-    assert all("quote" not in c for c in obj["citations"])
+    assert any(c["page"] == 7 and "만 19~34세" in c["quote"] for c in obj["citations"])
 
 
 def test_real_data_student_exclusion_follows_exception_both_directions(real_layer) -> None:
@@ -884,30 +885,30 @@ def test_real_data_student_exclusion_follows_exception_both_directions(real_laye
 # --- 리뷰 반영: 비공개 속성(원문 인용), 감사 result 거르기, 비정상 입력·반환, SQL 미실행 ---
 
 
-def test_get_objects_citation_type_omits_private_quote(layer) -> None:
+def test_get_objects_citation_type_returns_quote_and_omits_private_property(layer) -> None:
     objects = layer.get_objects("Citation")
 
-    assert objects and all("quote" not in o for o in objects)
+    assert objects and all("quote" in o and "ocr_note" not in o for o in objects)
     assert {o["page"] for o in objects} == {7, 13}
 
 
-def test_get_objects_follow_cited_by_omits_private_quote(layer) -> None:
+def test_get_objects_follow_cited_by_returns_quote_and_omits_private_property(layer) -> None:
     obj = layer.get_objects("Requirement", object_id="REQ-AGE-01", follow="cited_by")[0]
 
     targets = [link["object"] for link in obj["links"]["cited_by"]]
-    assert targets and all("quote" not in t for t in targets)
+    assert targets and all("quote" in t and "ocr_note" not in t for t in targets)
 
 
-def test_get_object_with_include_private_returns_quote_for_handlers(layer) -> None:
-    assert layer.get_object("CIT-P07-01", include_private=True)["quote"] == "만 19~34세"
-    assert "quote" not in layer.get_object("CIT-P07-01")
+def test_get_object_with_include_private_returns_private_property_for_handlers(layer) -> None:
+    assert layer.get_object("CIT-P07-01", include_private=True)["ocr_note"] == "표 안 문장"
+    assert "ocr_note" not in layer.get_object("CIT-P07-01")
 
 
 def test_list_types_marks_private_property(layer) -> None:
     citation = next(t for t in layer.list_types()["object_types"] if t["name"] == "Citation")
-    quote = next(p for p in citation["properties"] if p["name"] == "quote")
+    flags = {p["name"]: p["public"] for p in citation["properties"]}
 
-    assert quote["public"] is False
+    assert (flags["quote"], flags["ocr_note"]) == (True, False)
 
 
 def test_run_action_ok_audit_keeps_only_whitelisted_result_keys(paths) -> None:
@@ -979,7 +980,7 @@ def test_layer_with_broken_db_raises_unavailable(tmp_path) -> None:
 def test_get_objects_with_private_property_filter_raises_invalid(layer) -> None:
     # 비공개 값(원문 인용)을 맞히는 질의가 되지 않도록 필터로도 쓸 수 없다.
     with pytest.raises(OntologyInvalidError):
-        layer.get_objects("Citation", filters={"quote": "만 19~34세"})
+        layer.get_objects("Citation", filters={"ocr_note": "표 안 문장"})
 
 
 def test_run_action_with_string_citation_ids_does_not_split_characters(paths) -> None:

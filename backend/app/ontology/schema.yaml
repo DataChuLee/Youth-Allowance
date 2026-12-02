@@ -227,8 +227,7 @@ object_types:
     label_ko: 책자 근거
     properties:
       - {name: page, datatype: int, required: true, min: 1, max: 35}
-      # 원문 인용은 근거 대조용이다. API 응답에는 쪽수만 준다(public: false).
-      - {name: quote, datatype: text, required: true, public: false}
+      - {name: quote, datatype: text, required: true}
 
 verdict_values: &verdict [allowed, conditional, prohibited, unclear]
 

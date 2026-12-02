@@ -68,6 +68,11 @@ class _Metadata:
         citation = self.object_types.get("Citation")
         return citation.table if citation else None
 
+    def citation_columns(self) -> list[str]:
+        """근거 목록에 넣을 Citation 속성(공개 속성만). 비공개로 바꾸면 자동으로 빠진다."""
+        citation = self.object_types.get("Citation")
+        return [p.name for p in citation.properties.values() if p.public] if citation else []
+
     def type_of_id(self, object_id: str) -> _ObjectType | None:
         prefix = object_id.split("-", 1)[0]
         return next((t for t in self.object_types.values() if t.prefix == prefix), None)
@@ -182,7 +187,7 @@ class OntologyLayer:
             conn.close()
 
     def get_object(self, object_id: str, *, include_private: bool = False) -> dict | None:
-        """ID로 객체 하나(핸들러용). 없으면 None. include_private면 비공개 속성(원문 인용 등)도 준다."""
+        """ID로 객체 하나(핸들러용). 없으면 None. include_private면 public: false 속성도 준다."""
         conn = self._connect()
         try:
             meta = self._metadata(conn)
@@ -240,16 +245,19 @@ class OntologyLayer:
         return obj
 
     def _citations(self, conn: sqlite3.Connection, meta: _Metadata, object_id: str) -> list[dict]:
-        # 근거는 쪽수만 준다. 원문 인용(Citation.quote, public: false)은 응답에 넣지 않는다.
+        # 근거는 쪽수와 원문 인용을 함께 준다(SPEC ③, 2026-12-02 결정). public: false 속성은 넣지 않는다.
         table = meta.citation_table()
         if table is None:
             return []
+        columns = meta.citation_columns()
+        selected = ", ".join(f'c."{name}"' for name in columns)  # 테이블·컬럼 이름은 메타데이터 값
         rows = conn.execute(
-            f'SELECT c.id, c.page FROM link_instance l JOIN "{table}" c ON c.id = l.to_id'  # 테이블 이름은 메타데이터 값
-            " WHERE l.link_type = ? AND l.from_id = ? ORDER BY c.page, c.id",
+            f'SELECT c.id{", " + selected if selected else ""} FROM link_instance l JOIN "{table}" c ON c.id = l.to_id'
+            " WHERE l.link_type = ? AND l.from_id = ? ORDER BY c.id",
             (CITED_BY, object_id),
         ).fetchall()
-        return [{"id": r["id"], "page": r["page"]} for r in rows]
+        citations = [{"id": r["id"], **{name: r[name] for name in columns if r[name] is not None}} for r in rows]
+        return sorted(citations, key=lambda c: (c.get("page", 0), c["id"]))
 
     def _load_by_id(self, conn: sqlite3.Connection, meta: _Metadata, object_id: str, *, include_private: bool = False) -> dict | None:
         object_type = meta.type_of_id(object_id)
@@ -277,7 +285,7 @@ class OntologyLayer:
 
     def links_of(self, object_id: str, link_type: str, *, reverse: bool = False) -> list[dict]:
         """핸들러용: 객체의 링크(대상 객체·props·citation_ids). 대상 객체에 비공개 속성은 없다.
-        원문 인용이 필요하면 get_object(id, include_private=True)를 쓴다."""
+        비공개 속성이 필요하면 get_object(id, include_private=True)를 쓴다."""
         conn = self._connect()
         try:
             meta = self._metadata(conn)
