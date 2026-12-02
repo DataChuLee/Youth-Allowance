@@ -34,7 +34,7 @@
 - SQL 식별자는 메타데이터에서 온 값만 쓴다. 메타에 없는 타입·속성·링크·액션은 조회도 실행도 하지 않는다
 - 판정 기준값(나이 범위, 비율, 기준일 등)은 코드가 아니라 인스턴스 데이터에 둔다
 - 레이어는 요청마다 읽기 전용(sqlite `mode=ro`) 연결을 열고 닫는다. 재빌드(os.replace)를 막지 않기 위해서다
-- 응답의 근거는 쪽수만 준다. 원문 인용은 메타데이터 `public: false`(Citation.quote)로 표시해 Citation 조회·follow 대상에서도 빼고, 필터로도 쓸 수 없다. 핸들러는 `get_object(..., include_private=True)`로 읽는다. 역방향 링크는 `follow=^링크명`
+- 응답의 근거는 쪽수와 원문 인용(quote)을 함께 준다(사용자 결정 2026-12-02). `public: false` 속성은 응답·필터·근거 목록에서 빠지고, 핸들러만 `get_object(..., include_private=True)`로 읽는다. 지금 비공개 속성은 없다. 역방향 링크는 `follow=^링크명`
 - 감사 result는 화이트리스트(verdict·status·citation_ids·`*_id`·`*_ids` 등)만 남긴다. 응답에는 핸들러 결과를 그대로 준다
 - 쪽 번호는 안내책자 인쇄 쪽 = PDF 쪽(1~35)
 - 객체의 `citations`는 `cited_by` 링크로도 저장한다

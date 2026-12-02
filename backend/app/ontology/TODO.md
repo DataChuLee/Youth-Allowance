@@ -60,5 +60,5 @@
 - 2026-12-02 ③ 재검토(✅ 승인) 후속: 비공개 속성은 필터로도 422, 감사 citation_ids는 객체 ID 목록일 때만 저장(문자열을 글자로 쪼개지 않음), links_of docstring
 - ④ 할 일: 감사 RESULT_KEYS 중 status·warnings·errors·counts의 값 형식(enum·ID 목록)을 핸들러 구현 때 정하고 테스트로 고정
 - ③ 남은 제안: POST 본문이 JSON 객체가 아니면 FastAPI 422(감사 없음) — 입력 검증에 포함할지 SPEC에서 정하기, 같은 쿼리 키를 여러 번 주면 마지막 값만 씀
-- "응답에는 원문 인용을 넣지 않는다"는 승인된 계획에는 있으나 SPEC 본문에는 없다 → SPEC에 한 줄 추가 여부는 사람이 정한다
+- 2026-12-02 사용자 결정: 근거에 원문 인용을 함께 준다(SPEC ③에 추가). schema.yaml에서 Citation.quote의 `public: false` 제거, `public` 플래그 기능은 유지. 원문이 사용자에게 보이므로 로컬 OCR 대조 테스트가 더 중요해졌다
 - 미반영(다음 절로 이동): 링크 근거 누락 경고, 미참조 Citation, effect=extend 구분, Windows 재빌드
