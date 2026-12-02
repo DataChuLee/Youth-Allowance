@@ -48,3 +48,8 @@ frontend/*.tsbuildinfo
 /.claude/tmp/
 /.claude/settings.local.json
 /tmp/
+
+# 온톨로지 DB는 YAML에서 다시 빌드하는 파생물, 감사 DB는 로컬 기록
+/backend/ontology.db
+/backend/audit.db
+/backend/audit.db-*
