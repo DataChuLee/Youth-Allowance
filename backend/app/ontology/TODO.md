@@ -8,6 +8,10 @@
 - [ ] 로컬에서 OCR 인용 대조 테스트 실행(`test_real_data_citation_quotes_appear_on_cited_booklet_page`), 불일치 인용 수정
 
 ## 다음
+- [ ] 링크에도 근거 누락 경고(missing_citation) 추가 검토. 명시 링크 다수(blocked_at·requires_evidence·has_step·contact_for)에 citations가 없다
+- [ ] 아무도 참조하지 않는 Citation 11개 연결 또는 정리
+- [ ] ④ 핸들러: `Exception.effect=extend`는 나이 상한 연장(EXP-VETERAN)과 기한 연장(EXP-EXTENSION)이 섞여 있으니 `exception_of` 대상 타입으로 구분
+- [ ] ③ API: Windows에서는 서버가 ontology.db를 열고 있으면 `os.replace`가 실패한다. 연결 수명을 짧게 두거나 재빌드 절차(서버 중지)를 문서화
 - [ ] ③ 범용 API 3개(`/api/v1/ontology/types|objects/{type}|actions/{action}`) + `OntologyLayer`
 - [ ] ④ 판정 핸들러 6개(check_eligibility, evaluate_spending, check_loss, calc_employment_bonus, find_round, explain_exceptions)
 - [ ] ⑤ RAG 연결(`ONTOLOGY_ENABLED`) + `eval` 비교
@@ -42,4 +46,12 @@
 - 1차(2026년 4~10월) 일정만 적재, 웹 공고·2차 일정은 범위 밖
 
 ## 리뷰 기록
-- (없음)
+- 2026-12-02 ② DB 리뷰(✅ 승인, 🔴 없음). 반영한 🟡
+  - 검증 이후 예외(스키마 오류·쓰기 실패)도 감사 1건(status=error, 예외 종류만) 남김
+  - 감사 입력 화이트리스트: target_id·payment_id·object_id(객체 ID 형식일 때만)와 허용된 event만 저장
+  - build_db CLI가 OpenAI 키 없이도 ONTOLOGY_DB_PATH·ONTOLOGY_AUDIT_DB_PATH를 따름
+  - 스키마 무결성: 테이블·속성 이름 형식, 예약어(id·type·citations, meta_*·link_instance·audit_log), 없는 링크 대상 타입 거부
+  - 중복 링크(duplicate_link) 거부, review_status 미기재는 draft로 저장
+  - SPD-HEALTH-01 메모를 conditional 결정에 맞게 고치고 증빙 링크에 근거 쪽 추가
+  - 데이터 회귀 테스트: 질문 7 재검토 6종 reviewed, 건강보험료 이체 conditional·증빙, 5회차 8/28, rules 대비 바뀐 판정은 건강보험료 이체 1건뿐
+- 미반영(다음 절로 이동): 링크 근거 누락 경고, 미참조 Citation, effect=extend 구분, Windows 재빌드

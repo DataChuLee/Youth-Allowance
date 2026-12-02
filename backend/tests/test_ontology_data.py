@@ -133,3 +133,65 @@ def test_real_data_citation_quotes_appear_on_cited_booklet_page(objects) -> None
     ]
 
     assert missing == []
+
+
+# --- 리뷰 반영: 이번 데이터 결정을 고정하는 회귀 테스트 ---
+
+REVIEWED_DECISIONS = ["EXP-EXTENSION-01", "CSQ-RECORD-STOP-01", "LOS-UNEMPLOYMENT-01", "SPD-HEALTH-01", "BEN-BONUS-01", "RND-R5-01"]
+
+
+def _objects_and_links():
+    return read_instances(INSTANCES_DIR)
+
+
+def test_real_data_spec_question7_decisions_are_reviewed() -> None:
+    objects, _ = _objects_and_links()
+    status = {o["id"]: o.get("review_status") for o in objects}
+
+    assert {i: status.get(i) for i in REVIEWED_DECISIONS} == {i: "reviewed" for i in REVIEWED_DECISIONS}
+
+
+def test_real_data_health_insurance_transfer_is_conditional_with_nhis_evidence() -> None:
+    _, links = _objects_and_links()
+    rule = [l for l in links if l["type"] == "payment_rule" and l["from"] == "SPD-HEALTH-01" and l["to"] == "PAY-TRANSFER-01"]
+    evidence = {l["to"] for l in links if l["type"] == "requires_evidence" and l["from"] == "SPD-HEALTH-01"}
+
+    assert [l["props"]["verdict"] for l in rule] == ["conditional"]
+    assert evidence == {"DOC-NHIS-01", "DOC-TRANSFER-01"}
+
+
+def test_real_data_round5_pay_date_follows_round_table() -> None:
+    objects, _ = _objects_and_links()
+    round5 = next(o for o in objects if o["id"] == "RND-R5-01")
+
+    assert str(round5["pay_date"]) == "2026-08-28"
+
+
+def test_real_data_spending_verdicts_match_rules_except_health_transfer() -> None:
+    import yaml
+
+    rules = yaml.safe_load((BACKEND_DIR / "app" / "rules" / "spending.yaml").read_text(encoding="utf-8"))
+    objects, links = _objects_and_links()
+    by_name = {o["names"][0]: o for o in objects if o["type"] == "SpendingCategory"}
+    transfer = {l["from"]: l["props"]["verdict"] for l in links if l["type"] == "payment_rule" and l["to"] == "PAY-TRANSFER-01"}
+    reimburse = {l["from"]: l["props"]["verdict"] for l in links if l["type"] == "payment_rule" and l["to"] == "PAY-REIMBURSE-01"}
+
+    diffs = []
+    for item in rules["items"]:
+        category = by_name[item["names"][0]]
+        if category["card_verdict"] != item["verdict"]:
+            diffs.append((item["id"], "card"))
+        if transfer.get(category["id"]) != item.get("transfer"):
+            diffs.append((item["id"], "transfer"))
+        if reimburse.get(category["id"]) != item.get("reimbursement"):
+            diffs.append((item["id"], "reimbursement"))
+
+    assert diffs == [("health_insurance", "transfer")]
+
+
+def test_audit_event_whitelist_matches_check_loss_schema() -> None:
+    from app.ontology.audit import AUDIT_EVENTS
+
+    action = load_schema(SCHEMA_PATH).action_type("check_loss")
+
+    assert set(AUDIT_EVENTS) == set(action.input_schema["event"]["allowed"])

@@ -597,7 +597,7 @@ objects:
   - 국민건강보험료
   group: 생활비
   card_verdict: allowed
-  note: 14쪽에 국민건강보험 고지서 기준은 있으나 13쪽 계좌이체 가능 항목 표에는 없다. 사람 확인 필요.
+  note: 계좌이체는 공과금 경로로 conditional(국민건강보험 고지서 + 이체확인증). 근거 12·13·14쪽, SPEC 질문 7 재검토 결정. 13쪽 표에는 이름이 없다
   review_status: reviewed
   citations:
   - CIT-P12-10
@@ -1410,12 +1410,18 @@ links:
   props:
     via: PAY-TRANSFER-01
     required: always
+  citations:
+  - CIT-P13-03
+  - CIT-P14-11
 - type: requires_evidence
   from: SPD-HEALTH-01
   to: DOC-TRANSFER-01
   props:
     via: PAY-TRANSFER-01
     required: always
+  citations:
+  - CIT-P13-03
+  - CIT-P14-11
 - type: payment_rule
   from: SPD-EXAMFEE-01
   to: PAY-TRANSFER-01
