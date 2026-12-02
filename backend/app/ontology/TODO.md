@@ -2,8 +2,10 @@
 > 이슈: 없음 · SPEC: ./SPEC.md (승인됨 2026-12-02)
 
 ## NOW
-- [ ] ② DB: `schema.yaml`(메타데이터), SQLAlchemy 메타 테이블, 메타 → 인스턴스 테이블 DDL, 적재 검증(허용값·필수값·ID 규칙·링크 대상·from/to 타입), 감사 DB 분리
-- [ ] ② 인스턴스: 책자 7~18쪽(판정 핵심) → 나머지 쪽 순서로 `instances/*.yaml` 작성(`review_status: draft`, rules 검토분은 `reviewed`)
+- [x] ② DB: `schema.yaml`(메타데이터), SQLAlchemy 메타 테이블, 메타 → 인스턴스 테이블 DDL, 적재 검증(허용값·필수값·ID 규칙·링크 대상·from/to 타입), 원자적 재빌드, 감사 DB 분리
+- [x] ② 인스턴스: `instances/01~06_*.yaml` 작성(`review_status: draft`, rules 검토분과 질문 7 재검토 6종은 `reviewed`)
+- [ ] 사람 검토: `review_status: draft` 인스턴스(증빙서류·절차·FAQ·지원 서비스 등)를 검토해 `reviewed`로 바꾼다
+- [ ] 로컬에서 OCR 인용 대조 테스트 실행(`test_real_data_citation_quotes_appear_on_cited_booklet_page`), 불일치 인용 수정
 
 ## 다음
 - [ ] ③ 범용 API 3개(`/api/v1/ontology/types|objects/{type}|actions/{action}`) + `OntologyLayer`
@@ -11,12 +13,16 @@
 - [ ] ⑤ RAG 연결(`ONTOLOGY_ENABLED`) + `eval` 비교
 
 ## DONE
+- 2026-12-02 ② DB 구현: schema·validate·models·loader·audit·build_db, 테스트 `test_ontology_validate/loader/data.py`
 - 2026-12-02 SPEC 작성·승인. 공개본 안내책자 PDF 35쪽 전체를 읽고 객체 23종·링크 22종·액션 6개 설계
 
 ## 적재 상태 (쪽별)
 | 쪽 | 상태 |
 |---|---|
-| 1~5, 7~9, 11~18, 20~24, 26~28, 30~35 | 미적재 |
+| 2·3·5·7~9·11~18·20·22~24·26~28·30~34 | 적재(2026-12-02, 객체 436·링크 577) |
+| 1·35 | 표지·발행 정보(Program.booklet_year로만 반영) |
+| 4 | 핵심 질문 인덱스(해당 쪽 객체로 대체, 미적재) |
+| 21 | 기록서 작성 항목 세부 안내(STP-RECORD-02로 요약, 세부 미적재) |
 | 6·10·19·25·29 | 장 표지(적재 대상 아님) |
 
 ## 검증 항목
