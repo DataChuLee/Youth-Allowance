@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,12 @@ import yaml
 
 DATATYPES = frozenset({"string", "text", "int", "float", "bool", "date", "enum", "list", "json"})
 WILDCARD = "*"
+# 테이블·속성 이름은 SQL 식별자가 되므로 소문자·숫자·밑줄만 허용한다.
+IDENTIFIER = re.compile(r"^[a-z][a-z0-9_]*$")
+# 인스턴스 dict의 예약 키. 속성 이름으로 쓰면 PK 충돌이나 검증 누락이 생긴다.
+RESERVED_PROPERTY_NAMES = frozenset({"id", "type", "citations"})
+# 메타 테이블·링크·감사 테이블과 겹치는 인스턴스 테이블 이름은 막는다.
+RESERVED_TABLES = frozenset({"link_instance", "audit_log"})
 
 
 class SchemaError(ValueError):
@@ -83,6 +90,11 @@ class Schema:
 
 
 def _property(raw: dict[str, Any], owner: str) -> PropertyDef:
+    name = raw.get("name")
+    if not isinstance(name, str) or not IDENTIFIER.match(name):
+        raise SchemaError(f"{owner}: 속성 이름 {name!r}은 소문자·숫자·밑줄만 쓸 수 있다")
+    if name in RESERVED_PROPERTY_NAMES:
+        raise SchemaError(f"{owner}: 속성 이름 {name!r}은 예약어다")
     datatype = raw.get("datatype")
     if datatype not in DATATYPES:
         raise SchemaError(f"{owner}.{raw.get('name')}: 알 수 없는 datatype {datatype!r}")
@@ -113,6 +125,10 @@ def parse_schema(doc: dict[str, Any]) -> Schema:
         )
         for raw in doc.get("object_types", [])
     )
+    for object_type in object_types:
+        table = object_type.table
+        if not IDENTIFIER.match(table) or table in RESERVED_TABLES or table.startswith("meta_"):
+            raise SchemaError(f"{object_type.name}: 테이블 이름 {table!r}을 쓸 수 없다")
     for attr in ("name", "prefix", "table"):
         values = [getattr(t, attr) for t in object_types]
         duplicates = sorted({v for v in values if values.count(v) > 1})
@@ -128,6 +144,11 @@ def parse_schema(doc: dict[str, Any]) -> Schema:
         )
         for raw in doc.get("link_types", [])
     )
+    type_names = {t.name for t in object_types} | {WILDCARD}
+    for link_type in link_types:
+        unknown = sorted(set(link_type.from_types + link_type.to_types) - type_names)
+        if unknown:
+            raise SchemaError(f"링크 {link_type.name}: 없는 객체 타입 {unknown}")
     link_names = [t.name for t in link_types]
     if len(set(link_names)) != len(link_names):
         raise SchemaError("링크 타입 이름이 겹친다")

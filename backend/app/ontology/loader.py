@@ -31,6 +31,7 @@ from app.ontology.validate import (
 )
 
 CITED_BY = "cited_by"
+DEFAULT_REVIEW_STATUS = "draft"
 
 
 @dataclass
@@ -153,6 +154,9 @@ def _write_db(path: Path, schema: Schema, objects: list[dict], links: list[dict]
                 for obj in (o for o in objects if o["type"] == object_type.name):
                     # 객체마다 채운 속성이 달라도 일괄 INSERT가 되도록 모든 컬럼을 둔다(없으면 NULL).
                     row = {"id": obj["id"], **{name: _cell(prop, obj.get(name)) for name, prop in defs.items()}}
+                    if "review_status" in row and row["review_status"] is None:
+                        # 사람이 검토했다고 적지 않은 인스턴스는 draft다(SPEC 질문 2).
+                        row["review_status"] = DEFAULT_REVIEW_STATUS
                     rows.append(row)
                 if rows:
                     conn.execute(insert(tables[object_type.name]), rows)
@@ -176,40 +180,53 @@ def _remove_quietly(path: Path) -> None:
 
 
 def build_ontology_db(schema_path: Path, instances_dir: Path, db_path: Path, audit_db_path: Path) -> BuildResult:
-    schema = load_schema(schema_path)
-    objects, links = read_instances(instances_dir)
-    digest = source_hash(schema_path, instances_dir)
-    errors, warnings = validate_instances(schema, objects, links)
-    result = BuildResult(ok=not errors, errors=errors, warnings=warnings, source_hash=digest)
-
-    if result.ok:
-        db_path = Path(db_path)
-        db_path.parent.mkdir(parents=True, exist_ok=True)
-        # 같은 폴더에 임시 파일을 만들어야 os.replace가 원자적이다.
-        fd, tmp_name = tempfile.mkstemp(prefix=f".{db_path.name}.", suffix=".tmp", dir=db_path.parent)
-        os.close(fd)
-        tmp_path = Path(tmp_name)
-        try:
-            tmp_path.unlink()  # SQLite가 새 파일로 만들게 비운다
-            result.counts = _write_db(tmp_path, schema, objects, links, digest)
-            os.replace(tmp_path, db_path)
-        finally:
-            _remove_quietly(tmp_path)
-
+    """빌드하고 감사 1건을 남긴다. 검증 위반은 rejected, 예상 못 한 예외는 error로 남기고 다시 던진다."""
+    schema_version: str | None = None
+    try:
+        schema = load_schema(schema_path)
+        schema_version = schema.version
+        result = _build(schema, Path(schema_path), Path(instances_dir), Path(db_path))
+    except Exception as exc:
+        # 오류 메시지에는 입력값이 섞일 수 있어 예외 종류만 남긴다.
+        record_audit(audit_db_path, actor="loader", action="build", schema_version=schema_version,
+                     input={}, result={"ok": False}, citation_ids=[], status="error", error=type(exc).__name__)
+        raise
     record_audit(
         audit_db_path,
         actor="loader",
         action="build",
-        schema_version=schema.version,
+        schema_version=schema_version,
         input={},
         result={
             "ok": result.ok,
             "errors": len(result.errors),
             "warnings": len(result.warnings),
             "counts": result.counts,
-            "source_hash": digest,
+            "source_hash": result.source_hash,
         },
         citation_ids=[],
         status="ok" if result.ok else "rejected",
     )
+    return result
+
+
+def _build(schema: Schema, schema_path: Path, instances_dir: Path, db_path: Path) -> BuildResult:
+    objects, links = read_instances(instances_dir)
+    digest = source_hash(schema_path, instances_dir)
+    errors, warnings = validate_instances(schema, objects, links)
+    result = BuildResult(ok=not errors, errors=errors, warnings=warnings, source_hash=digest)
+    if not result.ok:
+        return result
+
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    # 같은 폴더에 임시 파일을 만들어야 os.replace가 원자적이다.
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{db_path.name}.", suffix=".tmp", dir=db_path.parent)
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        tmp_path.unlink()  # SQLite가 새 파일로 만들게 비운다
+        result.counts = _write_db(tmp_path, schema, objects, links, digest)
+        os.replace(tmp_path, db_path)
+    finally:
+        _remove_quietly(tmp_path)
     return result

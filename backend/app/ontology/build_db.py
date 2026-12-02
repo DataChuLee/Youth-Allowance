@@ -20,13 +20,9 @@ INSTANCES_DIR = ONTOLOGY_DIR / "instances"
 
 
 def _paths() -> tuple[Path, Path]:
-    # OPENAI_API_KEY 없이도 빌드할 수 있게 DB 경로만 읽는다.
-    fields = Settings.model_fields
-    try:
-        settings = Settings()
-        return settings.ontology_db_path, settings.ontology_audit_db_path
-    except Exception:  # 키가 없는 로컬 환경: 기본 경로를 쓴다
-        return fields["ontology_db_path"].default, fields["ontology_audit_db_path"].default
+    # 빌드에는 OpenAI 키가 필요 없다. 키 자리만 채워 환경변수·.env의 DB 경로를 그대로 읽는다.
+    settings = Settings(OPENAI_API_KEY="unused-for-ontology-build")
+    return settings.ontology_db_path, settings.ontology_audit_db_path
 
 
 def main() -> int:

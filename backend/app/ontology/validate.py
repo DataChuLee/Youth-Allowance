@@ -154,8 +154,14 @@ def validate_instances(schema: Schema, objects: list[dict], links: list[dict]) -
         if obj.get("type") != CITATION_TYPE and not obj.get("citations"):
             warnings.append(Violation("missing_citation", object_id, "근거 Citation이 없다"))
 
+    seen_links: set[tuple[str, str, str]] = set()
     for index, link in enumerate(links):
         errors.extend(_validate_link(schema, link, index, types_by_id, citation_ids))
+        key = (str(link.get("type")), str(link.get("from")), str(link.get("to")))
+        if key in seen_links:
+            # 같은 (타입, from, to)는 같은 링크 ID라 하나가 조용히 사라진다.
+            errors.append(Violation("duplicate_link", f"{key[0]}:{key[1]}->{key[2]}", "같은 링크가 두 번 나온다"))
+        seen_links.add(key)
     return errors, warnings
 
 

@@ -568,8 +568,8 @@ def test_record_audit_with_profile_input_stores_only_object_ids_and_event(tmp_pa
             "question": "휴학생인데 신청할 수 있나요?",
             "thread_id": "thread-123",
             "report_date": "2026-06-12",
-            "category": "SPD-RENT-01",
-            "payment": "PAY-TRANSFER-01",
+            "target_id": "SPD-RENT-01",
+            "payment_id": "PAY-TRANSFER-01",
             "event": "employment",
         },
         result={"verdict": "prohibited"},
@@ -580,8 +580,8 @@ def test_record_audit_with_profile_input_stores_only_object_ids_and_event(tmp_pa
     rows = audit_rows(audit_path)
     assert len(rows) == 1
     assert json.loads(rows[0]["input_json"]) == {
-        "category": "SPD-RENT-01",
-        "payment": "PAY-TRANSFER-01",
+        "target_id": "SPD-RENT-01",
+        "payment_id": "PAY-TRANSFER-01",
         "event": "employment",
     }
     for raw in ("휴학생", "thread-123", "gt_50_le_150", "on_leave", "2026-06-12"):
@@ -667,3 +667,98 @@ def test_record_audit_appends_without_deleting_existing_rows(tmp_path) -> None:
         )
 
     assert [row["status"] for row in audit_rows(audit_path)] == ["ok", "rejected"]
+
+
+# --- 리뷰 반영: 실패 감사, 감사 입력 화이트리스트, 스키마 무결성, review_status 기본값, 중복 링크 ---
+
+
+def test_build_ontology_db_with_write_failure_keeps_db_and_records_error_audit(paths, monkeypatch) -> None:
+    import app.ontology.loader as loader
+
+    good = build(paths)
+    before = paths["db"].read_bytes()
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk full: secret-input")
+
+    monkeypatch.setattr(loader, "_write_db", boom)
+    with pytest.raises(RuntimeError):
+        build(paths)
+
+    assert paths["db"].read_bytes() == before
+    assert sorted(p.name for p in paths["db"].parent.iterdir()) == ["ontology.db"]
+    rows = audit_rows(paths["audit"])
+    assert [r["status"] for r in rows] == ["ok", "error"]
+    assert rows[1]["error"] == "RuntimeError"
+    assert good.ok is True
+
+
+def test_build_ontology_db_with_broken_schema_records_error_audit(paths) -> None:
+    paths["schema"].write_text("version: [unclosed", encoding="utf-8")
+
+    with pytest.raises(Exception):
+        build(paths)
+
+    rows = audit_rows(paths["audit"])
+    assert [r["status"] for r in rows] == ["error"]
+
+
+def test_record_audit_with_free_text_key_or_event_drops_them(tmp_path) -> None:
+    audit_path = tmp_path / "audit.db"
+
+    record_audit(
+        audit_path,
+        actor="api",
+        action="check_loss",
+        schema_version="0.1-test",
+        input={"25세 휴학생 소득 3000": "REQ-AGE-01", "event": "저는 25세 휴학생입니다", "object_id": "not an id"},
+        result={},
+        citation_ids=[],
+        status="rejected",
+    )
+
+    assert json.loads(audit_rows(audit_path)[0]["input_json"]) == {}
+
+
+def test_build_ontology_db_with_missing_review_status_stores_draft(paths) -> None:
+    corrupt(paths, lambda doc: obj(doc, "REQ-AGE-01").pop("review_status"))
+
+    build(paths)
+
+    assert query(paths["db"], "SELECT review_status FROM obj_requirement WHERE id = 'REQ-AGE-01'") == [("draft",)]
+
+
+def test_build_ontology_db_with_duplicate_link_returns_rejected(paths) -> None:
+    corrupt(paths, lambda doc: doc["links"].append(dict(doc["links"][0])))
+
+    result = build(paths)
+
+    assert result.ok is False
+    assert "duplicate_link" in {v.code for v in result.errors}
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda doc: doc["link_types"][0].update({"to": ["NoSuchType"]}),
+        lambda doc: doc["object_types"][0]["properties"].append({"name": "id", "datatype": "string"}),
+        lambda doc: doc["object_types"][0]["properties"].append({"name": "citations", "datatype": "list"}),
+        lambda doc: doc["object_types"][0].update({"table": "meta_info"}),
+        lambda doc: doc["object_types"][0].update({"table": "obj program; drop"}),
+        lambda doc: doc["object_types"][0]["properties"].append({"name": "Bad-Name", "datatype": "string"}),
+    ],
+    ids=["unknown_link_target_type", "reserved_id", "reserved_citations", "reserved_table", "bad_table_name", "bad_property_name"],
+)
+def test_load_schema_with_integrity_violation_raises_schema_error(tmp_path, mutate) -> None:
+    with pytest.raises(SchemaError):
+        load_schema(_write_schema_variant(tmp_path, mutate))
+
+
+def test_build_db_cli_paths_follow_env_without_openai_key(monkeypatch, tmp_path) -> None:
+    from app.ontology import build_db
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("ONTOLOGY_DB_PATH", str(tmp_path / "x.db"))
+    monkeypatch.setenv("ONTOLOGY_AUDIT_DB_PATH", str(tmp_path / "a.db"))
+
+    assert build_db._paths() == (tmp_path / "x.db", tmp_path / "a.db")

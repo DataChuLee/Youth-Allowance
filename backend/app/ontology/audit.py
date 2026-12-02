@@ -15,7 +15,13 @@ from pathlib import Path
 from typing import Any
 
 OBJECT_ID = re.compile(r"^[A-Z]{3}-[A-Z0-9]+(-[A-Z0-9]+)*-\d{2}$")
-ALLOWED_INPUT_KEYS = frozenset({"event"})
+# 액션 입력 중 객체 ID를 담는 키. 값이 객체 ID 형식일 때만 남긴다.
+ID_INPUT_KEYS = frozenset({"target_id", "payment_id", "object_id"})
+# check_loss의 event 허용값(schema.yaml과 같아야 한다. test_ontology_data가 확인한다).
+AUDIT_EVENTS = frozenset({
+    "employment", "startup", "further_education", "relocation",
+    "enlistment", "similar_program", "unemployment_benefit", "voluntary_quit",
+})
 
 CREATE_AUDIT_LOG = """
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -34,12 +40,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 
 def filter_audit_input(values: dict[str, Any]) -> dict[str, Any]:
-    """감사기록에 남겨도 되는 입력만 고른다: 객체 ID 값과 event 키."""
+    """감사기록에 남겨도 되는 입력만 고른다: 화이트리스트 키의 객체 ID 값과 허용된 event.
+
+    검증 전 원본 입력(입력 검증 실패 기록)이 들어와도 자유 텍스트가 남지 않게 키와 값을 모두 본다.
+    """
     kept: dict[str, Any] = {}
     for key, value in values.items():
-        if key in ALLOWED_INPUT_KEYS and isinstance(value, str):
+        if key in ID_INPUT_KEYS and isinstance(value, str) and OBJECT_ID.match(value):
             kept[key] = value
-        elif isinstance(value, str) and OBJECT_ID.match(value):
+        elif key == "event" and value in AUDIT_EVENTS:
             kept[key] = value
     return kept
 
