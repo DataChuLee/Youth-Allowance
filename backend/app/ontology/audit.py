@@ -1,0 +1,87 @@
+"""감사기록(audit.db).
+
+온톨로지 DB와 다른 파일이라 재빌드해도 남는다. PRD는 대화 기록을 서버에 저장하지 않으므로
+(SPEC 질문 1), 입력값은 객체 ID와 check_loss의 event만 남긴다. 나이·소득·학적·질문 원문·
+thread_id·날짜는 actor가 누구든 저장하지 않는다.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+OBJECT_ID = re.compile(r"^[A-Z]{3}-[A-Z0-9]+(-[A-Z0-9]+)*-\d{2}$")
+ALLOWED_INPUT_KEYS = frozenset({"event"})
+
+CREATE_AUDIT_LOG = """
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    schema_version TEXT,
+    input_json TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    citation_ids_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    error TEXT
+)
+"""
+
+
+def filter_audit_input(values: dict[str, Any]) -> dict[str, Any]:
+    """감사기록에 남겨도 되는 입력만 고른다: 객체 ID 값과 event 키."""
+    kept: dict[str, Any] = {}
+    for key, value in values.items():
+        if key in ALLOWED_INPUT_KEYS and isinstance(value, str):
+            kept[key] = value
+        elif isinstance(value, str) and OBJECT_ID.match(value):
+            kept[key] = value
+    return kept
+
+
+def connect_audit(audit_db_path: Path) -> sqlite3.Connection:
+    path = Path(audit_db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(path)
+    connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute(CREATE_AUDIT_LOG)
+    return connection
+
+
+def record_audit(
+    audit_db_path: Path,
+    *,
+    actor: str,
+    action: str,
+    schema_version: str | None,
+    input: dict[str, Any],
+    result: dict[str, Any],
+    citation_ids: list[str],
+    status: str,
+    error: str | None = None,
+) -> None:
+    connection = connect_audit(audit_db_path)
+    try:
+        with connection:
+            connection.execute(
+                "INSERT INTO audit_log (ts, actor, action, schema_version, input_json, result_json, citation_ids_json, status, error)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    dt.datetime.now(dt.timezone.utc).isoformat(),
+                    actor,
+                    action,
+                    schema_version,
+                    json.dumps(filter_audit_input(input), ensure_ascii=False),
+                    json.dumps(result, ensure_ascii=False, default=str),
+                    json.dumps(list(citation_ids), ensure_ascii=False),
+                    status,
+                    error,
+                ),
+            )
+    finally:
+        connection.close()
