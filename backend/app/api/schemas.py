@@ -96,6 +96,10 @@ class HealthDependencies(BaseModel):
     redis_cache: Literal["ok", "unavailable"] = Field(
         description="Redis 쿼리 캐시 상태 (unavailable이어도 서비스 동작, 응답 속도 저하)"
     )
+    ontology_db: Literal["ok", "missing"] = Field(
+        default="missing",
+        description="온톨로지 DB 상태 (missing이면 /api/v1/ontology가 503, build_db로 빌드)",
+    )
 
 
 class HealthConfig(BaseModel):

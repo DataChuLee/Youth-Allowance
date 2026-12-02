@@ -47,6 +47,7 @@ def health() -> HealthResponse:
         dependencies=HealthDependencies(
             faiss_index=faiss_status,
             redis_cache=redis_status,
+            ontology_db="ok" if settings.ontology_db_path.is_file() else "missing",
         ),
         config=HealthConfig(
             chat_model=settings.openai_chat_model,
