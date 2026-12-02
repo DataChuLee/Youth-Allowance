@@ -44,6 +44,7 @@ def meta_tables(metadata: MetaData) -> dict[str, Table]:
             Column("allowed_json", Text),
             Column("min_value", Float),
             Column("max_value", Float),
+            Column("public", Boolean, nullable=False, default=True),
         ),
         "meta_link_type": Table(
             "meta_link_type", metadata,

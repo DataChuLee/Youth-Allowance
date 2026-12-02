@@ -53,6 +53,23 @@ def filter_audit_input(values: dict[str, Any]) -> dict[str, Any]:
     return kept
 
 
+# ok 감사의 result에 남길 키. 판정·상태와 객체 ID·근거만 남기고 나머지(입력을 되돌려 담은 값 등)는 버린다.
+RESULT_KEYS = frozenset({"verdict", "status", "citation_ids", "errors", "ok", "warnings", "counts", "source_hash"})
+
+
+def filter_audit_result(values: dict[str, Any]) -> dict[str, Any]:
+    """감사 result에 남겨도 되는 값만 고른다: 화이트리스트 키, `*_id`(객체 ID), `*_ids`(객체 ID 목록)."""
+    kept: dict[str, Any] = {}
+    for key, value in values.items():
+        if key in RESULT_KEYS:
+            kept[key] = value
+        elif key.endswith("_id") and isinstance(value, str) and OBJECT_ID.match(value):
+            kept[key] = value
+        elif key.endswith("_ids") and isinstance(value, list) and all(isinstance(v, str) and OBJECT_ID.match(v) for v in value):
+            kept[key] = value
+    return kept
+
+
 def connect_audit(audit_db_path: Path) -> sqlite3.Connection:
     path = Path(audit_db_path)
     path.parent.mkdir(parents=True, exist_ok=True)

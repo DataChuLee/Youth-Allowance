@@ -36,6 +36,8 @@ class PropertyDef:
     allowed: tuple[str, ...] | None = None
     min: float | None = None
     max: float | None = None
+    # false면 API 응답에 넣지 않는다(예: Citation.quote 원문 인용). 핸들러는 레이어로 읽을 수 있다.
+    public: bool = True
 
 
 @dataclass(frozen=True)
@@ -106,6 +108,7 @@ def _property(raw: dict[str, Any], owner: str) -> PropertyDef:
         allowed=tuple(allowed) if allowed is not None else None,
         min=raw.get("min"),
         max=raw.get("max"),
+        public=bool(raw.get("public", True)),
     )
 
 
