@@ -14,9 +14,12 @@
 - [ ] ③ API: Windows에서는 서버가 ontology.db를 열고 있으면 `os.replace`가 실패한다. 연결 수명을 짧게 두거나 재빌드 절차(서버 중지)를 문서화
 - [x] ③ 범용 API 3개(`/api/v1/ontology/types|objects/{type}|actions/{action}`) + `OntologyLayer`, /health `ontology_db`. 액션 핸들러는 아직 없어 501
 - [ ] ④ 판정 핸들러 6개(check_eligibility, evaluate_spending, check_loss, calc_employment_bonus, find_round, explain_exceptions)
-- [ ] ⑤ RAG 연결(`ONTOLOGY_ENABLED`) + `eval` 비교
+- [x] ⑤-1~3 질문 연결 → 판정 → 답변 작성(`rag/`): 이름·별칭 일치 + LLM 구조화 출력(ID 목록 안), run_action(actor=agent), 결론 템플릿 + 보조 설명(반대 결론이면 버림), 판정 불가·연결 실패는 None. 로컬 확인 명령 `python -m app.ontology.rag.ask "질문"`
+- [ ] ⑤-4 /chat 그래프 연결(None이면 기존 RAG로), ⑤-5 `ONTOLOGY_ENABLED` 스위치 — 사용자 결정으로 이번 범위 밖
+- [ ] ⑥ `eval`: 구현 후 로컬에서 실제 LLM으로 평가(기존 RAG·rules 경로와 정확도·위험 허용·결론 바뀜 비교)
 
 ## DONE
+- 2026-12-02 ⑤-1~3 온톨로지 RAG(`rag/linker.py`·`answer.py`·`service.py`·`ask.py`), 테스트 `test_ontology_rag.py`(가짜 LLM). 확정할 수 없는 표현(unverified_aliases)이 확정 이름으로 따로 잡히지 않으면 판정하지 않음(예: 토스페이로 월세)
 - 2026-12-02 ④ 판정 핸들러: `handlers/`, Exclusion·Exception `triggers` 데이터, 핸들러 404·422 통과, 테스트 `test_ontology_handlers.py`
 - 2026-12-02 ③ 범용 API: errors·layer·api, 테스트 `test_ontology_layer.py`·`test_ontology_api.py`. 입력 검증 실패 감사에는 위반 종류만 남김(키 이름도 자유 텍스트라 저장 안 함)
 - 2026-12-02 ② DB 구현: schema·validate·models·loader·audit·build_db, 테스트 `test_ontology_validate/loader/data.py`
@@ -48,6 +51,8 @@
 - 1차(2026년 4~10월) 일정만 적재, 웹 공고·2차 일정은 범위 밖
 
 ## 리뷰 기록
+- 2026-12-02 ⑤-1~3 재검토(❌→수정). 반영: 자격 상실 답변의 취업성공금을 조건 없이 "대상입니다"로 말하던 회귀 → triggers_benefit 링크의 condition과 근거(9쪽)를 데이터에서 읽어 "조건부 대상(…)"으로 표시, 조건을 못 찾으면 단정하지 않음. 연도가 없으면 프롬프트의 연도 줄을 뺌, 보조 설명 부정 표현에 "못하/못해/못합" 추가. 남은 일: LLM 호출 예외(OpenAI 오류·ValidationError)의 None 폴백 범위는 ⑤-4 때 정한다
+- 2026-12-02 ⑤-1~3 리뷰(❌→수정). 반영: 결제수단 누락으로 "가능"이 나오던 경로 차단(띄어쓰기 무시 별칭, 질문의 확정 결제수단 강제·불일치 시 판정 안 함, payment_mentioned인데 못 고르면 판정 안 함, 결제수단 기준 줄), 불가 판정에는 보조 설명 없음, 긍정 판정 보조 설명의 부정 표현 확대, 자격: 제외 대상(flags)을 묻지 않았으면 가정으로 보고 allowed를 conditional로 낮춤·통과 시 신청 요건 근거 표시, 판정 단계 AppError는 None, 예외 설명에 ID·enum 대신 이름, 상실 답변의 책자 사실 문장 제거(절차 이름은 데이터에서), 프롬프트 예시 제거·연도는 Program.booklet_year, 나이 요건이 정확히 하나일 때만 기본값
 - 2026-12-02 ② DB 리뷰(✅ 승인, 🔴 없음). 반영한 🟡
   - 검증 이후 예외(스키마 오류·쓰기 실패)도 감사 1건(status=error, 예외 종류만) 남김
   - 감사 입력 화이트리스트: target_id·payment_id·object_id(객체 ID 형식일 때만)와 허용된 event만 저장
