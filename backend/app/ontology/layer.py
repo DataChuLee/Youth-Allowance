@@ -68,10 +68,19 @@ class _Metadata:
         citation = self.object_types.get("Citation")
         return citation.table if citation else None
 
-    def citation_columns(self) -> list[str]:
-        """근거 목록에 넣을 Citation 속성(공개 속성만). 비공개로 바꾸면 자동으로 빠진다."""
+    def common_property_names(self) -> set[str]:
+        """모든 객체 타입이 가진 속성(공통 속성: names·aliases·review_status 등)."""
+        names = [set(t.properties) for t in self.object_types.values()]
+        return set.intersection(*names) if names else set()
+
+    def citation_properties(self) -> list[_Property]:
+        """근거 목록에 넣을 Citation 속성: 공개 속성 중 공통 속성을 뺀 근거 고유 속성(page·quote 등).
+        비공개로 바꾸면 자동으로 빠진다."""
         citation = self.object_types.get("Citation")
-        return [p.name for p in citation.properties.values() if p.public] if citation else []
+        if citation is None:
+            return []
+        common = self.common_property_names() if len(self.object_types) > 1 else set()
+        return [p for p in citation.properties.values() if p.public and p.name not in common]
 
     def type_of_id(self, object_id: str) -> _ObjectType | None:
         prefix = object_id.split("-", 1)[0]
@@ -236,11 +245,7 @@ class OntologyLayer:
             value = row[name]
             if value is None or (not prop.public and not include_private):
                 continue
-            if prop.datatype in ("list", "json"):
-                value = json.loads(value)
-            elif prop.datatype == "bool":
-                value = bool(value)
-            obj[name] = value
+            obj[name] = _decode(prop, value)
         obj["citations"] = self._citations(conn, meta, row["id"])
         return obj
 
@@ -249,14 +254,14 @@ class OntologyLayer:
         table = meta.citation_table()
         if table is None:
             return []
-        columns = meta.citation_columns()
-        selected = ", ".join(f'c."{name}"' for name in columns)  # 테이블·컬럼 이름은 메타데이터 값
+        props = meta.citation_properties()
+        selected = ", ".join(f'c."{p.name}"' for p in props)  # 테이블·컬럼 이름은 메타데이터 값
         rows = conn.execute(
             f'SELECT c.id{", " + selected if selected else ""} FROM link_instance l JOIN "{table}" c ON c.id = l.to_id'
             " WHERE l.link_type = ? AND l.from_id = ? ORDER BY c.id",
             (CITED_BY, object_id),
         ).fetchall()
-        citations = [{"id": r["id"], **{name: r[name] for name in columns if r[name] is not None}} for r in rows]
+        citations = [{"id": r["id"], **{p.name: _decode(p, r[p.name]) for p in props if r[p.name] is not None}} for r in rows]
         return sorted(citations, key=lambda c: (c.get("page", 0), c["id"]))
 
     def _load_by_id(self, conn: sqlite3.Connection, meta: _Metadata, object_id: str, *, include_private: bool = False) -> dict | None:
@@ -345,6 +350,15 @@ class OntologyLayer:
 
 
 # ---- 순수 함수 ----
+
+def _decode(prop: _Property, value: Any) -> Any:
+    """DB에 저장된 값을 속성 타입으로 되돌린다(list·json은 JSON 텍스트, bool은 정수로 저장)."""
+    if prop.datatype in ("list", "json"):
+        return json.loads(value)
+    if prop.datatype == "bool":
+        return bool(value)
+    return value
+
 
 def _id_list(value: Any) -> list[str]:
     """객체 ID 목록만 받는다. 문자열 하나 등 다른 형식은 버린다(글자 단위로 쪼개지 않게)."""

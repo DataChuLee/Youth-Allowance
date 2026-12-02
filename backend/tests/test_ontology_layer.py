@@ -990,3 +990,19 @@ def test_run_action_with_string_citation_ids_does_not_split_characters(paths) ->
     layer.run_action("evaluate_spending", {"target_id": "SPD-RENT-01"})
 
     assert json.loads(action_audit_rows(paths["audit"])[-1]["citation_ids_json"]) == []
+
+
+def test_citation_list_excludes_common_properties_and_decodes_values(paths) -> None:
+    # 근거 목록에는 근거 고유 속성만 넣고, 값은 직접 조회와 같은 타입으로 준다.
+    doc = yaml.safe_load((paths["instances"] / "00_citations.yaml").read_text(encoding="utf-8"))
+    doc["objects"][0]["names"] = ["7쪽 자격 요건"]
+    doc["objects"][0]["note"] = "검토 메모"
+    (paths["instances"] / "00_citations.yaml").write_text(yaml.safe_dump(doc, allow_unicode=True), encoding="utf-8")
+    build_ontology_db(paths["schema"], paths["instances"], paths["db"], paths["audit"])
+    layer = OntologyLayer(paths["db"], paths["audit"])
+
+    citation = layer.get_objects("Requirement", object_id="REQ-AGE-01")[0]["citations"][0]
+    direct = layer.get_objects("Citation", object_id="CIT-P07-01")[0]
+
+    assert citation == {"id": "CIT-P07-01", "page": 7, "quote": "만 19~34세"}
+    assert direct["names"] == ["7쪽 자격 요건"]
