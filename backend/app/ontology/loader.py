@@ -23,6 +23,7 @@ from app.ontology.audit import record_audit
 from app.ontology.models import meta_tables, object_tables
 from app.ontology.schema import PropertyDef, Schema, load_schema
 from app.ontology.validate import (
+    CITATION_TYPE,
     RESERVED_OBJECT_KEYS,
     Violation,
     link_id,
@@ -154,7 +155,7 @@ def _write_db(path: Path, schema: Schema, objects: list[dict], links: list[dict]
                 for obj in (o for o in objects if o["type"] == object_type.name):
                     # 객체마다 채운 속성이 달라도 일괄 INSERT가 되도록 모든 컬럼을 둔다(없으면 NULL).
                     row = {"id": obj["id"], **{name: _cell(prop, obj.get(name)) for name, prop in defs.items()}}
-                    if "review_status" in row and row["review_status"] is None:
+                    if object_type.name != CITATION_TYPE and row.get("review_status") is None:
                         # 사람이 검토했다고 적지 않은 인스턴스는 draft다(SPEC 질문 2).
                         row["review_status"] = DEFAULT_REVIEW_STATUS
                     rows.append(row)
@@ -188,8 +189,11 @@ def build_ontology_db(schema_path: Path, instances_dir: Path, db_path: Path, aud
         result = _build(schema, Path(schema_path), Path(instances_dir), Path(db_path))
     except Exception as exc:
         # 오류 메시지에는 입력값이 섞일 수 있어 예외 종류만 남긴다.
-        record_audit(audit_db_path, actor="loader", action="build", schema_version=schema_version,
-                     input={}, result={"ok": False}, citation_ids=[], status="error", error=type(exc).__name__)
+        try:
+            record_audit(audit_db_path, actor="loader", action="build", schema_version=schema_version,
+                         input={}, result={"ok": False}, citation_ids=[], status="error", error=type(exc).__name__)
+        except Exception:
+            pass  # 감사 기록 실패가 원래 빌드 오류를 가리지 않게 한다
         raise
     record_audit(
         audit_db_path,

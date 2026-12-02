@@ -720,6 +720,38 @@ def test_record_audit_with_free_text_key_or_event_drops_them(tmp_path) -> None:
     assert json.loads(audit_rows(audit_path)[0]["input_json"]) == {}
 
 
+@pytest.mark.parametrize("event", [["employment"], {"a": 1}, 3])
+def test_record_audit_with_non_string_event_drops_it_without_error(tmp_path, event) -> None:
+    audit_path = tmp_path / "audit.db"
+
+    record_audit(audit_path, actor="api", action="check_loss", schema_version=None,
+                 input={"event": event}, result={}, citation_ids=[], status="rejected")
+
+    assert json.loads(audit_rows(audit_path)[0]["input_json"]) == {}
+
+
+def test_build_ontology_db_with_audit_failure_still_raises_original_error(paths, monkeypatch) -> None:
+    import app.ontology.loader as loader
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("write failed")
+
+    def audit_boom(*args, **kwargs):
+        raise PermissionError("audit db locked")
+
+    monkeypatch.setattr(loader, "_write_db", boom)
+    monkeypatch.setattr(loader, "record_audit", audit_boom)
+
+    with pytest.raises(RuntimeError, match="write failed"):
+        build(paths)
+
+
+def test_build_ontology_db_does_not_set_review_status_on_citations(paths) -> None:
+    build(paths)
+
+    assert {row[0] for row in query(paths["db"], "SELECT review_status FROM obj_citation")} == {None}
+
+
 def test_build_ontology_db_with_missing_review_status_stores_draft(paths) -> None:
     corrupt(paths, lambda doc: obj(doc, "REQ-AGE-01").pop("review_status"))
 

@@ -48,7 +48,7 @@ def filter_audit_input(values: dict[str, Any]) -> dict[str, Any]:
     for key, value in values.items():
         if key in ID_INPUT_KEYS and isinstance(value, str) and OBJECT_ID.match(value):
             kept[key] = value
-        elif key == "event" and value in AUDIT_EVENTS:
+        elif key == "event" and isinstance(value, str) and value in AUDIT_EVENTS:
             kept[key] = value
     return kept
 

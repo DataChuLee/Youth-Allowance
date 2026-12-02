@@ -157,6 +157,7 @@ def validate_instances(schema: Schema, objects: list[dict], links: list[dict]) -
     seen_links: set[tuple[str, str, str]] = set()
     for index, link in enumerate(links):
         errors.extend(_validate_link(schema, link, index, types_by_id, citation_ids))
+        # 명시 링크끼리만 본다. 객체 citations가 만드는 cited_by는 loader가 명시 링크와 합친다.
         key = (str(link.get("type")), str(link.get("from")), str(link.get("to")))
         if key in seen_links:
             # 같은 (타입, from, to)는 같은 링크 ID라 하나가 조용히 사라진다.

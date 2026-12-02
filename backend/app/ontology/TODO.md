@@ -54,4 +54,5 @@
   - 중복 링크(duplicate_link) 거부, review_status 미기재는 draft로 저장
   - SPD-HEALTH-01 메모를 conditional 결정에 맞게 고치고 증빙 링크에 근거 쪽 추가
   - 데이터 회귀 테스트: 질문 7 재검토 6종 reviewed, 건강보험료 이체 conditional·증빙, 5회차 8/28, rules 대비 바뀐 판정은 건강보험료 이체 1건뿐
+- 2026-12-02 후속 재검토(✅ 승인). 반영: 감사 event 값이 문자열이 아니면 버림(TypeError 방지), 감사 기록 실패가 원래 빌드 오류를 가리지 않음, Citation에는 review_status 기본값을 넣지 않음
 - 미반영(다음 절로 이동): 링크 근거 누락 경고, 미참조 Citation, effect=extend 구분, Windows 재빌드
