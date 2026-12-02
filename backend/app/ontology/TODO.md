@@ -12,11 +12,12 @@
 - [ ] 아무도 참조하지 않는 Citation 11개 연결 또는 정리
 - [ ] ④ 핸들러: `Exception.effect=extend`는 나이 상한 연장(EXP-VETERAN)과 기한 연장(EXP-EXTENSION)이 섞여 있으니 `exception_of` 대상 타입으로 구분
 - [ ] ③ API: Windows에서는 서버가 ontology.db를 열고 있으면 `os.replace`가 실패한다. 연결 수명을 짧게 두거나 재빌드 절차(서버 중지)를 문서화
-- [ ] ③ 범용 API 3개(`/api/v1/ontology/types|objects/{type}|actions/{action}`) + `OntologyLayer`
+- [x] ③ 범용 API 3개(`/api/v1/ontology/types|objects/{type}|actions/{action}`) + `OntologyLayer`, /health `ontology_db`. 액션 핸들러는 아직 없어 501
 - [ ] ④ 판정 핸들러 6개(check_eligibility, evaluate_spending, check_loss, calc_employment_bonus, find_round, explain_exceptions)
 - [ ] ⑤ RAG 연결(`ONTOLOGY_ENABLED`) + `eval` 비교
 
 ## DONE
+- 2026-12-02 ③ 범용 API: errors·layer·api, 테스트 `test_ontology_layer.py`·`test_ontology_api.py`. 입력 검증 실패 감사에는 위반 종류만 남김(키 이름도 자유 텍스트라 저장 안 함)
 - 2026-12-02 ② DB 구현: schema·validate·models·loader·audit·build_db, 테스트 `test_ontology_validate/loader/data.py`
 - 2026-12-02 SPEC 작성·승인. 공개본 안내책자 PDF 35쪽 전체를 읽고 객체 23종·링크 22종·액션 6개 설계
 
@@ -55,4 +56,7 @@
   - SPD-HEALTH-01 메모를 conditional 결정에 맞게 고치고 증빙 링크에 근거 쪽 추가
   - 데이터 회귀 테스트: 질문 7 재검토 6종 reviewed, 건강보험료 이체 conditional·증빙, 5회차 8/28, rules 대비 바뀐 판정은 건강보험료 이체 1건뿐
 - 2026-12-02 후속 재검토(✅ 승인). 반영: 감사 event 값이 문자열이 아니면 버림(TypeError 방지), 감사 기록 실패가 원래 빌드 오류를 가리지 않음, Citation에는 review_status 기본값을 넣지 않음
+- 2026-12-02 ③ API 리뷰(❌→수정). 반영: 원문 인용이 Citation 조회·follow=cited_by로 나가던 문제 → 메타데이터 `public: false`, 감사 ok result 화이트리스트, 핸들러 결과가 dict가 아니면 500+error 감사, dict가 아닌 payload도 rejected 감사, Citation 테이블 이름을 메타에서 읽고 요청당 1회, 메타 없는 DB는 503, 액션 입력 float·모르는 datatype 처리, 메타에 없는 타입·필터·링크는 인스턴스 SQL을 실행하지 않음을 테스트로 확인
+- ③ 남은 제안: POST 본문이 JSON 객체가 아니면 FastAPI 422(감사 없음) — 입력 검증에 포함할지 SPEC에서 정하기, 같은 쿼리 키를 여러 번 주면 마지막 값만 씀
+- "응답에는 원문 인용을 넣지 않는다"는 승인된 계획에는 있으나 SPEC 본문에는 없다 → SPEC에 한 줄 추가 여부는 사람이 정한다
 - 미반영(다음 절로 이동): 링크 근거 누락 경고, 미참조 Citation, effect=extend 구분, Windows 재빌드
