@@ -54,7 +54,8 @@ def filter_audit_input(values: dict[str, Any]) -> dict[str, Any]:
 
 
 # ok 감사의 result에 남길 키. 판정·상태와 객체 ID·근거만 남기고 나머지(입력을 되돌려 담은 값 등)는 버린다.
-RESULT_KEYS = frozenset({"verdict", "status", "citation_ids", "errors", "ok", "warnings", "counts", "source_hash"})
+# citation_ids는 `*_ids` 규칙(객체 ID 목록 검사)을 탄다.
+RESULT_KEYS = frozenset({"verdict", "status", "errors", "ok", "warnings", "counts", "source_hash"})
 
 
 def filter_audit_result(values: dict[str, Any]) -> dict[str, Any]:

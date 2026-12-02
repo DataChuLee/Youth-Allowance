@@ -22,8 +22,10 @@ router = APIRouter(prefix="/ontology", tags=["ontology"])
 
 
 def default_handlers() -> dict[str, Handler]:
-    """handler_key → 핸들러. 판정 핸들러는 ④ 단계에서 등록한다."""
-    return {}
+    """handler_key(schema.yaml 액션) → 판정 핸들러."""
+    from app.ontology.handlers import HANDLERS
+
+    return dict(HANDLERS)
 
 
 def get_layer() -> OntologyLayer:

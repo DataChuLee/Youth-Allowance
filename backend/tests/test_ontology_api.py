@@ -627,13 +627,12 @@ def test_default_get_layer_uses_settings_db_paths(paths, settings_env) -> None:
     assert len(layer.list_types()["object_types"]) == len(SCHEMA_DOC["object_types"])
 
 
-def test_default_get_layer_has_no_handlers_registered_yet(paths, settings_env) -> None:
-    settings_env(paths["db"], paths["audit"])
-    app.dependency_overrides.pop(get_layer, None)
+def test_default_handlers_cover_every_action_handler_key() -> None:
+    from app.ontology.api import default_handlers
 
-    response = TestClient(app).post(f"{BASE}/actions/evaluate_spending", json={"target_id": "SPD-RENT-01"})
+    keys = {a.handler_key for a in load_schema(BACKEND_DIR / "app" / "ontology" / "schema.yaml").action_types}
 
-    assert response.status_code == 501
+    assert keys <= set(default_handlers())
 
 
 # --- /health ---
@@ -686,3 +685,44 @@ def test_real_data_exclusion_student_reverse_follow_includes_open_university(rea
 
     assert response.status_code == 200
     assert "EXP-OPENUNIV-01" in {e["object"]["id"] for e in response.json()[0]["links"]["^exception_of"]}
+
+
+# --- ④ 판정 핸들러 엔드투엔드(실제 데이터) ---
+
+
+@pytest.fixture
+def real_handler_client(tmp_path, override_layer) -> TestClient:
+    from app.ontology.handlers import HANDLERS as REAL_HANDLERS
+
+    schema_path = BACKEND_DIR / "app" / "ontology" / "schema.yaml"
+    instances_dir = BACKEND_DIR / "app" / "ontology" / "instances"
+    result = build_ontology_db(schema_path, instances_dir, tmp_path / "ontology.db", tmp_path / "audit.db")
+    assert result.ok, result.errors
+    layer = OntologyLayer(tmp_path / "ontology.db", tmp_path / "audit.db", handlers=REAL_HANDLERS)
+    return override_layer(lambda: layer)
+
+
+def test_real_data_post_check_loss_employment_returns_200_lost(real_handler_client) -> None:
+    response = real_handler_client.post(f"{BASE}/actions/check_loss", json={"event": "employment"})
+
+    assert response.status_code == 200
+    body = response.json()["result"]
+    assert body["status"] == "lost"
+    assert body["bonus_eligible"] is True
+
+
+def test_real_data_post_evaluate_spending_unknown_target_returns_404(real_handler_client, tmp_path) -> None:
+    response = real_handler_client.post(
+        f"{BASE}/actions/evaluate_spending", json={"target_id": "SPD-NOTEXIST-01", "payment_id": "PAY-CARD-01"}
+    )
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "ontology_not_found"
+    assert [r["status"] for r in action_audit_rows(tmp_path / "audit.db")] == ["rejected"]
+
+
+def test_real_data_post_evaluate_spending_program_target_returns_422(real_handler_client, tmp_path) -> None:
+    response = real_handler_client.post(f"{BASE}/actions/evaluate_spending", json={"target_id": "PRG-YOUTH-01"})
+
+    assert response.status_code == 422
+    assert [r["status"] for r in action_audit_rows(tmp_path / "audit.db")] == ["rejected"]

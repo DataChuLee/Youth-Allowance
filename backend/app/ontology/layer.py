@@ -338,6 +338,10 @@ class OntologyLayer:
             result = handler(self, dict(payload))
             if not isinstance(result, dict):
                 raise TypeError("핸들러 결과는 dict여야 한다")
+        except (OntologyInvalidError, OntologyNotFoundError) as exc:
+            # 핸들러가 판단한 잘못된 대상·없는 ID는 그대로 422·404로 돌려준다.
+            record_audit(self.audit_db_path, **audit, result={}, citation_ids=[], status="rejected", error=type(exc).__name__)
+            raise
         except Exception as exc:
             # 오류 메시지에 입력이 섞일 수 있어 예외 종류만 남긴다.
             record_audit(self.audit_db_path, **audit, result={}, citation_ids=[], status="error", error=type(exc).__name__)
