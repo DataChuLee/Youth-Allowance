@@ -119,7 +119,7 @@
 | `evaluate_spending` | target_id(SPD·IND·ACT), payment_id(AccountAction이면 생략) | verdict, condition, 필요한 증빙 ID | 8·12·13·14·16·17·18·31 |
 | `check_loss` | event, education_kind(student_status 값) | status(lost·maintained·unclear), 신고 유형, 신고 절차 ID, 취업성공금 대상 여부 | 9·33 |
 | `calc_employment_bonus` | report_date(2026-04-01~10-31) | 금액, 지급일, 남은 회차 | 8·9·20·23·33 |
-| `find_round` | date | 해당 회차, 기록서 작성 기간, 다음 지급일 | 8·20·23 |
+| `find_round` | date | 해당 회차, 기록서 작성 기간, 다음 지급일, status(ok·unclear) | 8·20·23 |
 | `explain_exceptions` | object_id | 예외 사슬(대상 → 예외 → 효과) | 전체 |
 
 **쪽별 커버리지** (적재 상태는 TODO.md에서 관리한다)
@@ -339,4 +339,5 @@
 | `follow` 역방향 문법 `^링크명`, 없는 타입·액션 404 / 속성·링크 422, 결정적 링크 ID | API 동작을 테스트 하나로 고정하기 위해 |
 | 근거에 원문 인용 포함(사용자 결정 2026-12-02). 메타데이터 `public` 플래그로 비공개 속성 지정 | RAG는 근거를 보여주는 것이 보통이고 `/chat`도 원문 발췌를 이미 준다 |
 | Exclusion·Exception에 `triggers`(입력 연결 "필드=값") 추가. 재학생 제외 triggers에 방통대 재학 포함(예외로 풀림) | ④ 핸들러가 객체 ID를 코드에 쓰지 않고 입력과 제외·예외를 연결하기 위해(계획의 하드코딩 경계, 2026-12-02 승인) |
+| `find_round` 출력에 `status`(ok·unclear) 추가. 쓴 회차가 draft면 unclear | 판정에 쓴 데이터가 draft면 unclear라는 규칙(SPEC 질문 2)을 회차 조회에도 맞추기 위해(④ 리뷰) |
 

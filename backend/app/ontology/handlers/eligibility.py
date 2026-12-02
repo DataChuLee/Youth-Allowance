@@ -99,9 +99,11 @@ def check_eligibility(layer, payload: dict[str, Any]) -> dict:
         matched.append({"id": obj["id"], "effect": effect})
         used.append(obj)
         if exc is not None:
-            matched.append({"id": exc["id"], "effect": EXCEPTION})
+            exc_reviewed = is_reviewed(exc)
+            # draft 예외는 확정되지 않았으니 effect를 unknown으로 두고 조건 문장도 내보내지 않는다.
+            matched.append({"id": exc["id"], "effect": EXCEPTION if exc_reviewed else UNKNOWN})
             used.append(exc)
-            if exc.get("condition"):
+            if exc_reviewed and exc.get("condition"):
                 conditions.append(exc["condition"])
 
     for req in layer.get_objects("Requirement"):

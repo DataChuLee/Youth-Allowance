@@ -60,6 +60,7 @@
 - 2026-12-02 ③ API 리뷰(❌→수정). 반영: 원문 인용이 Citation 조회·follow=cited_by로 나가던 문제 → 메타데이터 `public: false`, 감사 ok result 화이트리스트, 핸들러 결과가 dict가 아니면 500+error 감사, dict가 아닌 payload도 rejected 감사, Citation 테이블 이름을 메타에서 읽고 요청당 1회, 메타 없는 DB는 503, 액션 입력 float·모르는 datatype 처리, 메타에 없는 타입·필터·링크는 인스턴스 SQL을 실행하지 않음을 테스트로 확인
 - 2026-12-02 ③ 재검토(✅ 승인) 후속: 비공개 속성은 필터로도 422, 감사 citation_ids는 객체 ID 목록일 때만 저장(문자열을 글자로 쪼개지 않음), links_of docstring
 - 2026-12-02 ④ 리뷰(❌→수정). 반영: draft 예외가 제외·요건을 풀던 문제 → unclear, draft 요건 통과도 unclear(allowed는 모두 reviewed일 때만), 계좌 행위에 결제수단을 주면 일괄 금지(간편결제 등)를 먼저 적용, planned 혜택 제외, 성공금 기준값이 비면 코드 대체값 없이 unclear, find_round에 status(회차 draft면 unclear), 성공금 금액은 round(), draft 경로 테스트 보강, 422 엔드투엔드에 rejected 감사 확인
+- 2026-12-02 ④ 재검토(✅ 승인) 후속: draft 예외는 matched effect를 unknown으로 두고 조건 문장을 내보내지 않음, SPEC 액션 표에 find_round status 반영
 - ④ 참고(리뷰 💡): 감사 object_ids로 민감한 해당 여부(예: EXC-LIVELIHOOD-01=기초생활수급)를 간접적으로 알 수 있다. 질문 1 결정 범위 안이지만 사람이 알고 넘어갈 것
 - ④ 반영: 핸들러 status·verdict는 enum으로 고정(테스트), 감사 RESULT_KEYS에서 citation_ids를 빼 `*_ids` 검사로 통일
 - ④ triggers는 책자 사실이 아니라 입력 연결 정보라 review_status는 그대로 둔다. 재학생 제외 triggers에 방통대 재학을 넣었다(제외 후 예외로 풀리는 SPEC 흐름)

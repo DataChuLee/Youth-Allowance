@@ -767,3 +767,13 @@ def test_calc_employment_bonus_without_full_if_remaining_returns_unclear(tmp_pat
     layer = build_variant(tmp_path, mutate=drop)
 
     assert run(layer, "calc_employment_bonus", {"report_date": "2026-06-12"})["status"] == "unclear"
+
+
+def test_check_eligibility_with_draft_exception_omits_condition_and_marks_unknown(tmp_path) -> None:
+    # 판정이 unclear인데 "근로계약서 제출 시 가능" 같은 조건 문장이 함께 나가지 않게 한다.
+    layer = build_variant(tmp_path, draft_ids={"EXP-SHORTTERM-01"})
+
+    result = eligibility(layer, employment_status="short_term")
+
+    assert result["conditions"] == []
+    assert matched(result)["EXP-SHORTTERM-01"] == "unknown"
