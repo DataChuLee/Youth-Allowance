@@ -1,0 +1,96 @@
+# 자격 상실·신고·취업성공금 (책자 9·30·31·33쪽)
+objects:
+  - {id: CIT-P09-01, type: Citation, page: 9, quote: "하나라도 해당될 경우, 참여 자격이 상실됩니다. 사유 발생 시에는 즉시 신고해야 합니다."}
+  - {id: CIT-P09-02, type: Citation, page: 9, quote: "취업 : 고용보험을 가입하였고, 근로 시간이 주30시간을 초과하면서 근로 기간이 3개월을 초과하는 근로를 하는 경우"}
+  - {id: CIT-P09-03, type: Citation, page: 9, quote: "진학 (단, 방송통신대학/사이버대학/학점은행제 제외)"}
+  - {id: CIT-P09-04, type: Citation, page: 9, quote: "타 시도로 거주지 이전"}
+  - {id: CIT-P09-05, type: Citation, page: 9, quote: "입대"}
+  - {id: CIT-P09-06, type: Citation, page: 9, quote: "중복 참여 불가 사업 참여"}
+  - {id: CIT-P09-07, type: Citation, page: 9, quote: "청년몽땅정보통 로그인 ▶[마이페이지] ▶[청년수당] ▶[자격상실신고 제출]"}
+  - {id: CIT-P09-08, type: Citation, page: 9, quote: "1. 자격 상실 신고를 늦게 해서 발생하는 피해는 참여자 본인의 책임입니다."}
+  - {id: CIT-P09-09, type: Citation, page: 9, quote: "2. 자격 상실 신고 이후 취소할 수 없습니다."}
+  - {id: CIT-P09-10, type: Citation, page: 9, quote: "3. 자격 상실 사유가 발생했음에도 신고하지 않고 지원금을 부당하게 받은 경우, 감독 기관의 자격요건 조회를 통해 해당 사실이 확인되면 지원금 전액이 환수될 수 있습니다."}
+  - {id: CIT-P09-11, type: Citation, page: 9, quote: "1. 자격상실사유 선택 (유형 : 취·창업, 타사업참여, 입대, 진학, 기타) 2. 사유 작성"}
+  - {id: CIT-P09-12, type: Citation, page: 9, quote: "청년수당 참여 중 취업(또는 창업)으로 자격상실신고 시 반드시 '취,창업'유형으로 체크해야 취업 성공금 지급 가능 (타 사유 체크 시 지급되지 않으니 반드시 확인하여 주시기 바랍니다.)"}
+  - {id: CIT-P09-13, type: Citation, page: 9, quote: "자격상실신고 및 사업 참여 후기 작성한 경우 취업 성공금(남은 청년수당 지급분의 50%) 마지막 월 취업 시 잔여 1회분(50만원) 전액 지급"}
+  - {id: CIT-P09-14, type: Citation, page: 9, quote: "매월 10일까지 취업을 사유로 자격 상실 신고하면 당월 청년수당 지급일에 취업 성공금이 지급되며 활동 기간은 한 달 뒤까지 입니다. 11일 이후 신고하면 다음 달 청년수당 지급일에 취업 성공금이 지급됩니다."}
+  - {id: CIT-P09-15, type: Citation, page: 9, quote: "남은 지원금이 50만 원(1회분)인 경우에는 전액(50만 원) 지급됩니다."}
+  - {id: CIT-P09-16, type: Citation, page: 9, quote: "지원금을 2회차(5월 29일)까지 받은 후 자격 상실 신고(취업 신고)를 6월 12일에 한 경우 → 남은 지원금 150만 원(50만원×3회) 중 절반인 75만 원을 7월 29일에 지급."}
+  - {id: CIT-P09-17, type: Citation, page: 9, quote: "7월 11일 ~ 8월 10일 자격 상실 신고 : 8월 29일 취업 성공금 지급, 활동 기간: 4월 29일 ~ 9월 28일"}
+  - {id: CIT-P30-01, type: Citation, page: 30, quote: "(4/21(화) 신고분 까지 적용, 4/21까지 미신고시 청년수당 4월분이 지급되며, 지급 후에는 환수 및 취소되지 않음.)"}
+  - {id: CIT-P31-01, type: Citation, page: 31, quote: "2026년 청년수당을 참여를 희망하지 않는다면 4/21(화)까지 자격상실신고를 진행하여야 합니다."}
+  - {id: CIT-P33-01, type: Citation, page: 33, quote: "자격상실신고는 취업, 진학, 입대, 타 사업 참여, 기타(타 시도 이사, 실업급여 수급, 자진 포기 등) 사유가 발생하였을 때 온라인으로 상시 제출 가능합니다."}
+  - {id: CIT-P33-02, type: Citation, page: 33, quote: "참여자의 자격상실신고는 10일 기준으로 반영 여부를 결정합니다."}
+  - {id: CIT-P33-03, type: Citation, page: 33, quote: "자격상실신고는 접수된 이후 다시 수급 자격을 갖추었다고 하더라도 취소 및 자격상실신고 내용 수정이 불가능합니다."}
+  - {id: CIT-P33-04, type: Citation, page: 33, quote: "① 주30시간 초과 그리고 3개월 초과 근로계약 체결한 경우 ② 고용보험 가입 (취업 일자는 고용보험 가입 일자입니다.)"}
+  - {id: CIT-P33-05, type: Citation, page: 33, quote: "8월 1일 ~ 8월 10일 8월 29일 8월 11일 ~ 9월 10일 9월 29일"}
+  - {id: CIT-P33-06, type: Citation, page: 33, quote: "하루라도 이탈 시 지급 중단됩니다."}
+
+  - {id: LOS-EMPLOYMENT-01, type: LossReason, names: [취업], event: employment, report_type: employment_startup, definition: 고용보험 가입 + 주 30시간 초과 + 3개월 초과 근로. 취업 일자는 고용보험 가입 일자, review_status: reviewed, citations: [CIT-P09-02, CIT-P33-04]}
+  - {id: LOS-STARTUP-01, type: LossReason, names: [창업], event: startup, report_type: employment_startup, review_status: reviewed, citations: [CIT-P09-01, CIT-P09-11]}
+  - {id: LOS-EDUCATION-01, type: LossReason, names: [진학, 대학원 진학], event: further_education, report_type: further_education, review_status: reviewed, citations: [CIT-P09-03]}
+  - {id: LOS-RELOCATION-01, type: LossReason, names: [타 시도로 거주지 이전, 이사], event: relocation, report_type: other, review_status: reviewed, citations: [CIT-P09-04, CIT-P33-01]}
+  - {id: LOS-ENLISTMENT-01, type: LossReason, names: [입대], event: enlistment, report_type: enlistment, review_status: reviewed, citations: [CIT-P09-05]}
+  - {id: LOS-SIMILAR-01, type: LossReason, names: [중복 참여 불가 사업 참여, 타사업참여], event: similar_program, report_type: other_program, review_status: reviewed, citations: [CIT-P09-06]}
+  - id: LOS-UNEMPLOYMENT-01
+    type: LossReason
+    names: [실업급여 수급]
+    event: unemployment_benefit
+    report_type: other
+    note: 9쪽 목록에는 없지만 7쪽 제외 대상 8번(참여 종료일까지)과 33쪽 기타 사유로 상실(SPEC 질문 7 재검토 결정)
+    review_status: reviewed
+    citations: [CIT-P07-15, CIT-P09-11, CIT-P33-01]
+  - {id: LOS-QUIT-01, type: LossReason, names: [자진 포기], event: voluntary_quit, report_type: other, review_status: reviewed, citations: [CIT-P33-01, CIT-P31-01]}
+
+  - {id: EXP-OPENUNIV-LOSS-01, type: Exception, names: [방송통신대학·사이버대학·학점은행제 진학], effect: maintain, condition: 이 학교로 진학하면 자격 유지, review_status: reviewed, citations: [CIT-P09-03]}
+
+  - id: BEN-BONUS-01
+    type: Benefit
+    names: [취업성공금, 취업 성공금]
+    amount: 500000
+    unit: 원(1회분)
+    ratio: 0.5
+    cutoff_day: 10
+    full_if_remaining: 1
+    first_round_cutoff: 2026-04-21
+    status: confirmed
+    note: 지급일은 회차표(PaymentRound.pay_date)를 따른다. 9쪽 예시 ②·33쪽의 8월 29일은 표기 오류 가능(회차표 8/28)
+    review_status: reviewed
+    citations: [CIT-P09-12, CIT-P09-13, CIT-P09-14, CIT-P09-15, CIT-P09-16, CIT-P09-17, CIT-P33-05, CIT-P30-01, CIT-P31-01]
+
+  - {id: CSQ-CLAWBACK-01, type: Consequence, names: [미신고 시 전액 환수], kind: clawback, review_status: reviewed, citations: [CIT-P09-10]}
+
+  - {id: EVT-LOSSCUTOFF-01, type: ScheduleEvent, names: [1회차 자격상실신고 마감, 4월 21일 신고 마감], start_date: 2026-04-21, note: 이날까지 신고하면 4월분 미지급(미참여 처리), review_status: reviewed, citations: [CIT-P30-01, CIT-P31-01]}
+
+  - {id: PRC-LOSSREPORT-01, type: Procedure, names: [자격상실신고 방법], summary: 청년몽땅정보통에서 온라인 상시 제출. 신고 후 취소·수정 불가, review_status: reviewed, citations: [CIT-P09-07, CIT-P09-09, CIT-P33-03]}
+  - {id: STP-LOSSREPORT-01, type: ProcedureStep, names: [로그인], order: 1, text: 청년몽땅정보통 로그인, channel: web, citations: [CIT-P09-07]}
+  - {id: STP-LOSSREPORT-02, type: ProcedureStep, names: [자격상실신고 제출], order: 2, text: "[마이페이지] ▶ [청년수당] ▶ [자격상실신고 제출]", channel: web, citations: [CIT-P09-07]}
+  - {id: STP-LOSSREPORT-03, type: ProcedureStep, names: [사유 선택과 작성], order: 3, text: "자격상실사유 선택(취·창업, 타사업참여, 입대, 진학, 기타) 후 사유 작성. 취업이면 반드시 취·창업 유형", channel: web, citations: [CIT-P09-11, CIT-P09-12]}
+
+links:
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-EMPLOYMENT-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-STARTUP-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-EDUCATION-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-RELOCATION-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-ENLISTMENT-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-SIMILAR-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-UNEMPLOYMENT-01}
+  - {type: loses_by, from: PRG-YOUTH-01, to: LOS-QUIT-01}
+  - {type: exception_of, from: EXP-OPENUNIV-LOSS-01, to: LOS-EDUCATION-01, citations: [CIT-P09-03]}
+  - {type: provides, from: PRG-YOUTH-01, to: BEN-BONUS-01}
+  - {type: triggers_benefit, from: LOS-EMPLOYMENT-01, to: BEN-BONUS-01, props: {condition: "취·창업 유형으로 신고 + 사업 참여 후기 작성"}, citations: [CIT-P09-12, CIT-P09-13]}
+  - {type: triggers_benefit, from: LOS-STARTUP-01, to: BEN-BONUS-01, props: {condition: "취·창업 유형으로 신고 + 사업 참여 후기 작성"}, citations: [CIT-P09-12, CIT-P09-13]}
+  - {type: requires, from: LOS-EMPLOYMENT-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-STARTUP-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-EDUCATION-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-RELOCATION-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-ENLISTMENT-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-SIMILAR-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-UNEMPLOYMENT-01, to: OBL-LOSSREPORT-01}
+  - {type: requires, from: LOS-QUIT-01, to: OBL-LOSSREPORT-01}
+  - {type: on_violation, from: OBL-LOSSREPORT-01, to: CSQ-CLAWBACK-01, citations: [CIT-P09-10]}
+  - {type: has_procedure, from: OBL-LOSSREPORT-01, to: PRC-LOSSREPORT-01}
+  - {type: has_step, from: PRC-LOSSREPORT-01, to: STP-LOSSREPORT-01, props: {order: 1}}
+  - {type: has_step, from: PRC-LOSSREPORT-01, to: STP-LOSSREPORT-02, props: {order: 2}}
+  - {type: has_step, from: PRC-LOSSREPORT-01, to: STP-LOSSREPORT-03, props: {order: 3}}
+  - {type: scheduled_as, from: PRC-LOSSREPORT-01, to: EVT-LOSSCUTOFF-01}
