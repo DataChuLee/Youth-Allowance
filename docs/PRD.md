@@ -285,8 +285,8 @@ data: {"answer":"청년수당은 안내책자 근거에 따라 사용할 수 있
 
 ```json
 {
-  "code": "generation_error",
-  "message": "답변을 생성하지 못했습니다. 잠시 후 다시 시도하세요."
+  "code": "invalid_request",
+  "message": "질문을 입력하세요."
 }
 ```
 

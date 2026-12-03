@@ -96,6 +96,7 @@ sequenceDiagram
     end
 ```
 
+- 연결 LLM이 실패하면 `run_action` 없이 안내 답이고, action이 `none`이면 `run_action` 없이 안내 답 또는 RAG 보완으로 간다.
 - RAG로 넘기는 것은 LLM이 정보 질문으로 표시했고, 질문에 판정 대상(지출 항목·결제수단·제한 업종·계좌 행위)의 확정 이름도, 판정 표현(가능·되나요·사도 등)도 없을 때뿐이다(`may_defer_to_rag`).
 - 결론 가드의 판정 표현 기준은 `answer.VERDICT_PHRASE` 하나다. 조회 답 가드도 같은 기준을 쓴다.
 - RAG 스트림은 결론 가드 때문에 끝까지 받은 뒤 줄 단위로 보낸다. 도중 오류는 안내 답이다.
@@ -331,8 +332,8 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 
 ```json
 {
-  "code": "generation_error",
-  "message": "답변을 생성하지 못했습니다. 잠시 후 다시 시도하세요."
+  "code": "invalid_request",
+  "message": "질문을 입력하세요."
 }
 ```
 
@@ -340,7 +341,8 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 
 - `400 invalid_request`: 요청 형식이 잘못됨.
 - `409 index_missing`: FAISS 인덱스가 없음(indexing·검색 모듈 오류 코드, 챗봇 응답에는 나오지 않음).
-- `500 generation_error`: OpenAI 또는 런타임 오류.
+- `500 internal_error`: 예상하지 못한 서버 오류("서버 오류가 발생했습니다.").
+- SSE `error` 이벤트 `generation_error`: 스트리밍 중 답변 생성 실패("답변 생성 중 오류가 발생했습니다.").
 - `500 indexing_error`: indexing 실행 실패.
 
 ## 9. 권장 로컬 디렉터리 구조
