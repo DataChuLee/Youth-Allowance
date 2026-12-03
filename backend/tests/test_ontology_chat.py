@@ -661,22 +661,52 @@ def test_stream_rag_insufficient_evidence_becomes_guidance(layer) -> None:
 
 # ---- 조회 답 결론 가드(사용자 결정 2026-12-03) ----
 
-VERDICT_FAQ = "FAQ-P31Q5-01"  # draft FAQ, 답이 "가능합니다. ..."로 시작하는 판정문
+VERDICT_FAQ = "FAQ-P31Q5-01"  # 답이 "가능합니다. ..."로 시작하는 판정문 FAQ(reviewed, 31쪽)
 
 
-def test_chat_judgment_lookup_of_only_verdict_faq_returns_guidance_without_rag(layer) -> None:
+def _draft_variant(tmp_path_factory, name: str, draft_ids: set[str]) -> OntologyLayer:
+    """실제 데이터에서 일부 객체만 draft로 되돌린 DB. 사람 검토 후에도 draft 경로를 확인한다."""
+    import yaml
+
+    directory = tmp_path_factory.mktemp(name)
+    instances = directory / "instances"
+    instances.mkdir()
+    for path in sorted(INSTANCES_DIR.glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for obj in doc.get("objects") or []:
+            if obj["id"] in draft_ids:
+                obj["review_status"] = "draft"
+        (instances / path.name).write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    result = build_ontology_db(SCHEMA_PATH, instances, directory / "ontology.db", directory / "build_audit.db")
+    assert result.ok, result.errors
+    return OntologyLayer(directory / "ontology.db", directory / "audit.db", handlers=HANDLERS)
+
+
+@pytest.fixture(scope="module")
+def medical_draft_layer(tmp_path_factory) -> OntologyLayer:
+    """의료비(SPD-MEDICAL-01)만 draft. draft 판정 경로(unclear → 안내 답)."""
+    return _draft_variant(tmp_path_factory, "medical_draft", {"SPD-MEDICAL-01"})
+
+
+@pytest.fixture(scope="module")
+def faq_draft_layer(tmp_path_factory) -> OntologyLayer:
+    """판정문 FAQ(FAQ-P31Q5-01)만 draft. 사람 검토(2026-12-03) 후에도 draft 판정문 제외 경로를 확인한다."""
+    return _draft_variant(tmp_path_factory, "faq_draft", {VERDICT_FAQ})
+
+
+def test_chat_judgment_lookup_of_only_verdict_faq_returns_guidance_without_rag(faq_draft_layer) -> None:
     link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ], question_type="info")
-    answerer, _ = make_answerer(layer, link)
+    answerer, _ = make_answerer(faq_draft_layer, link)
     response, rag, _ = chat("다른 돈이랑 섞어 써도 돼?", answerer)
     assert_guidance(response)
     assert rag.calls == []
     assert "가능합니다" not in response.answer
 
 
-def test_chat_info_lookup_of_only_draft_verdict_faq_defers_to_rag(layer) -> None:
+def test_chat_info_lookup_of_only_draft_verdict_faq_defers_to_rag(faq_draft_layer) -> None:
     # 판정 신호가 없는 정보 질문: draft 판정문은 보여주지 않고 RAG(결론 가드 있음)가 보완한다.
     link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ], question_type="info")
-    answerer, _ = make_answerer(layer, link)
+    answerer, _ = make_answerer(faq_draft_layer, link)
     response, rag, _ = chat("다른 계좌 돈과 합쳐 쓰는 것에 대해 알려줘", answerer)
     assert len(rag.calls) == 1
     assert response == rag.response
@@ -700,40 +730,53 @@ def test_chat_judgment_lookup_of_reviewed_procedure_with_verdict_returns_guidanc
     assert rag.calls == []
 
 
-def test_chat_lookup_drops_verdict_faq_but_keeps_other_objects(layer) -> None:
+def test_chat_lookup_drops_verdict_faq_but_keeps_other_objects(faq_draft_layer) -> None:
     link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ, "OBL-RECORD-01"], question_type="info")
-    answerer, _ = make_answerer(layer, link)
+    answerer, _ = make_answerer(faq_draft_layer, link)
     response, rag, _ = chat("자기성장기록서 알려줘", answerer)
     assert response.status == "answered_from_pdf"
     assert rag.calls == []
     assert response.answer.splitlines()[0] == LOOKUP_FIRST_LINE
     assert "매월 11일" in response.answer
     assert "가능합니다" not in response.answer
-    faq = layer.get_object(VERDICT_FAQ)
-    faq_only = {c["id"] for c in faq["citations"]} - {c["id"] for c in layer.get_object("OBL-RECORD-01")["citations"]}
+    faq = faq_draft_layer.get_object(VERDICT_FAQ)
+    faq_only = {c["id"] for c in faq["citations"]} - {c["id"] for c in faq_draft_layer.get_object("OBL-RECORD-01")["citations"]}
     shown = {(s.page, s.excerpt) for s in response.sources}
     for cid in faq_only:
-        citation = layer.get_object(cid)
+        citation = faq_draft_layer.get_object(cid)
         assert (citation.get("page"), citation.get("quote")) not in shown
 
 
-@pytest.fixture(scope="module")
-def medical_draft_layer(tmp_path_factory) -> OntologyLayer:
-    """의료비(SPD-MEDICAL-01)만 draft로 되돌린 DB. 사람 검토 후에도 draft 판정 경로(unclear → 안내 답)를 확인한다."""
-    import yaml
+def test_chat_info_lookup_shows_reviewed_verdict_faq(layer) -> None:
+    # 사람 검토로 reviewed가 된 FAQ는 판정 신호 없는 정보 질문이면 책자 답(31쪽)을 그대로 보여준다.
+    link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("다른 계좌 돈과 합쳐 쓰는 것에 대해 알려줘", answerer)
+    assert rag.calls == []
+    assert response.status == "answered_from_pdf"
+    assert "제3자 계좌" in response.answer
+    assert 31 in {s.page for s in response.sources}
 
-    directory = tmp_path_factory.mktemp("medical_draft")
-    instances = directory / "instances"
-    instances.mkdir()
-    for path in sorted(INSTANCES_DIR.glob("*.yaml")):
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        for obj in doc.get("objects") or []:
-            if obj["id"] == "SPD-MEDICAL-01":
-                obj["review_status"] = "draft"
-        (instances / path.name).write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    result = build_ontology_db(SCHEMA_PATH, instances, directory / "ontology.db", directory / "build_audit.db")
-    assert result.ok, result.errors
-    return OntologyLayer(directory / "ontology.db", directory / "audit.db", handlers=HANDLERS)
+
+def test_chat_judgment_lookup_of_reviewed_verdict_faq_returns_guidance(layer) -> None:
+    # reviewed여도 판정 질문에는 판정문을 조회 답으로 내지 않는다(strict).
+    link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("다른 돈이랑 섞어 써도 돼?", answerer)
+    assert_guidance(response)
+    assert rag.calls == []
+
+
+def test_chat_lookup_of_both_rename_faqs_cites_pages_30_and_31(layer) -> None:
+    # 책자 30쪽(개인정보 변경)과 31쪽(계좌·은행 정보 불일치)이 같은 질문에 서로 다른 답을 준다.
+    link = OntologyLink(action="lookup_objects", object_ids=["FAQ-P30Q2-01", "FAQ-P31Q2-01"], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("개명시 어떻게 알려야 하나요?", answerer)
+    assert rag.calls == []
+    assert response.status == "answered_from_pdf"
+    assert "seoul_youth@seoul.go.kr" in response.answer
+    assert "02-6023-8530" in response.answer
+    assert {30, 31} <= {s.page for s in response.sources}
 
 
 def test_chat_draft_category_unclear_returns_guidance_without_rag(medical_draft_layer) -> None:
