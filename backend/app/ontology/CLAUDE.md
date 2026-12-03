@@ -43,7 +43,7 @@
 - 핸들러가 던진 OntologyInvalidError·NotFound는 422·404 그대로 응답하고 감사는 rejected
 - RAG: 결론 문장은 verdict 템플릿, LLM은 연결(ID 목록 안에서 고르기)과 보조 설명만. 보조 설명이 결론과 반대면 버림. 질문에 없는 자격 입력은 통과값(나이는 데이터의 하한)으로 채우고 allowed면 conditional로 낮춰 "말씀하지 않은 요건"을 적는다. 확정할 수 없는 표현이 확정 이름으로 따로 잡히지 않으면 판정하지 않는다. 결제수단: 질문의 확정 결제수단과 LLM 칸이 다르면 판정하지 않고, LLM이 비우면 질문의 결제수단으로 채운다. 결제수단을 말했는데 고르지 못하면 판정하지 않는다. 결제수단 없이 판정하면 "어느 결제수단 기준"인지 적는다. 별칭 비교는 띄어쓰기를 무시한다. 불가 판정에는 보조 설명을 붙이지 않는다
 - 챗봇 = 질문 종류별 담당(사용자 결정 2026-12-02): 판정 질문은 온톨로지만 답하고 실패하면 안내 답(guidance, RAG로 안 보냄). 정보 질문은 `lookup_objects` 조회 → 못 찾으면 defer_to_rag로 기존 RAG(정보 모드)가 답하되, RAG 답변에 판정 표현이 있거나 blocked_by_policy·insufficient_pdf_evidence면 안내 답으로 바꾼다. defer는 `may_defer_to_rag`(정보 표시 + 판정 대상 확정 이름 없음 + 판정 표현 없음, 지금 질문 기준)일 때만. 연결 LLM 실패는 안내 답, 의도 분류 실패는 정책 질문으로 계속, 보조 설명 실패는 템플릿만. RAG 스트림은 결론 가드 때문에 다 받은 뒤 줄 단위로 보낸다(도중 오류는 안내 답). 인사는 기존 일반 답변
-- 조회 답은 속성 메타데이터 `label_ko`가 있는 공개 속성만 보여준다. 조회 대상 타입은 액션 input_schema의 `target_types`. 안내 답의 문의처는 Program을 가리키는 contact_for 링크(데이터)에서 찾고 맨 끝에 둔다
+- 조회 답은 속성 메타데이터 `label_ko`가 있는 공개 속성만 보여준다. 값 가드(`answer.split_lookup_objects`, 판정 표현은 RAG 가드와 같은 `VERDICT_PHRASE`): draft 객체의 판정문은 항상 빼고(근거도), reviewed 객체는 판정 신호가 있는 질문에서만 뺀다. 모두 빠지면 판정 신호 있음 → 안내 답, 없음 → RAG 보완(사용자 결정 2026-12-03). 현재 데이터로 정보 질문 11개(draft FAQ 9·PRC-ACCOUNT·DOC-TELBILL), 판정 신호 질문 12개(+PRC-LOSSREPORT)가 빠진다. 조회 대상 타입은 액션 input_schema의 `target_types`. 안내 답의 문의처는 Program을 가리키는 contact_for 링크(데이터)에서 찾고 맨 끝에 둔다
 - `/health` 전체 상태는 ontology_db 기준(FAISS·Redis는 표시만)
 - 쪽 번호는 안내책자 인쇄 쪽 = PDF 쪽(1~35)
 - 객체의 `citations`는 `cited_by` 링크로도 저장한다
