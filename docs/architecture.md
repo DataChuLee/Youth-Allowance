@@ -76,7 +76,11 @@ sequenceDiagram
         R-->>F: 일반 답변
     else 정책 질문
         R->>A: answer(질문, link_text=대화 기록 포함 문장)
-        A->>A: 이름·별칭 일치, 미확인 표현이면 안내 답
+        A->>A: 이름·별칭 일치
+        alt 미확인 표현(예: 토스페이)
+            A-->>R: 안내 답
+            R-->>F: insufficient_pdf_evidence
+        else 연결됨
         A->>L: run_action(판정 또는 lookup_objects)
         L-->>A: 결론·근거 citation_ids
         alt judgment / lookup / guidance
@@ -87,6 +91,7 @@ sequenceDiagram
             G-->>R: RAG 답
             R->>R: 결론 가드(판정 표현·blocked·insufficient면 안내 답)
             R-->>F: RAG 답 또는 안내 답
+        end
         end
     end
 ```
@@ -138,7 +143,7 @@ flowchart TD
     Embed --> Store[FAISS 저장 + manifest.json]
 ```
 
-채팅을 안정적으로 사용하려면 먼저 indexing 명령을 실행해야 한다. FAISS 인덱스가 없으면 백엔드는 `index_missing` 오류를 명확히 반환한다.
+정보 질문의 RAG 보완을 쓰려면 먼저 indexing 명령을 실행해야 한다. 챗봇에서는 FAISS 인덱스가 없어도 `index_missing`이 나오지 않는다. 정보 질문의 RAG 보완만 빠지고 안내 답을 준다. `index_missing`은 indexing·검색 모듈의 오류 코드로 남는다.
 
 Indexing 명령은 성공 시 다음 검증 정보를 출력한다.
 
@@ -326,15 +331,15 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 
 ```json
 {
-  "code": "index_missing",
-  "message": "PDF 인덱스가 없습니다. 먼저 indexing 명령을 실행하세요."
+  "code": "generation_error",
+  "message": "답변을 생성하지 못했습니다. 잠시 후 다시 시도하세요."
 }
 ```
 
 권장 HTTP 매핑:
 
 - `400 invalid_request`: 요청 형식이 잘못됨.
-- `409 index_missing`: FAISS 인덱스가 없음.
+- `409 index_missing`: FAISS 인덱스가 없음(indexing·검색 모듈 오류 코드, 챗봇 응답에는 나오지 않음).
 - `500 generation_error`: OpenAI 또는 런타임 오류.
 - `500 indexing_error`: indexing 실행 실패.
 
@@ -451,7 +456,7 @@ index-to-document ID 매핑 `index.pkl`을 함께 로드한다. `FAISS.load_loca
 - `/chat/stream`이 답변 `token` 이벤트와 최종 `done` 이벤트를 반환한다.
 - 근거가 부족하면 `insufficient_pdf_evidence`를 반환한다.
 - 근거가 부족한 질문에서는 일반 지식 답변을 생성하지 않는다.
-- 인덱스가 없으면 안정적인 `index_missing` 오류를 반환한다.
+- 챗봇에서 인덱스가 없으면 `index_missing` 대신 안내 답을 준다.
 - 온톨로지(`backend/tests/test_ontology_*.py`, LLM은 가짜 callable)
   - 빌드 검증(ID 규칙·허용값·링크), 범용 API, 감사 화이트리스트.
   - 판정 핸들러(코드에 객체 ID 없음 검사 포함), 조회, 연결·답변 템플릿·결론 가드.
