@@ -5,6 +5,7 @@
 - [x] ② DB: `schema.yaml`(메타데이터), SQLAlchemy 메타 테이블, 메타 → 인스턴스 테이블 DDL, 적재 검증(허용값·필수값·ID 규칙·링크 대상·from/to 타입), 원자적 재빌드, 감사 DB 분리
 - [x] ② 인스턴스: `instances/01~06_*.yaml` 작성(`review_status: draft`, rules 검토분과 질문 7 재검토 6종은 `reviewed`)
 - [ ] 사람 검토: `review_status: draft` 인스턴스(증빙서류·절차·FAQ·지원 서비스 등)를 검토해 `reviewed`로 바꾼다
+  - 2026-12-03 판정 영향 7건 reviewed(검토: 사용자, Claude가 책자 7·8·12·13·18·23·24·28쪽 이미지와 대조): SEL-PRIORITY-01·SEL-LOWINCOME-01·BEN-REWARD-01·CSQ-RESTORE-01·CSQ-MONITORSTOP-01(note "중단될 수 있음", 24쪽 근거 CIT-P24-09 추가)·SPD-MEDICAL-01·ACT-OVERBALANCE-01. 판정 변화: 의료비(결제수단 없음·카드) unclear→allowed, 잔액 초과 이체(없음·카드·계좌이체) unclear→conditional, 잔액 초과 이체 + 보전 unclear→prohibited(reviewer 지적으로 계좌 행위 × 결제수단 payment_rule 추가, 18쪽). 남은 73건은 모두 판정 핸들러가 읽지 않는 안내 정보다. 다음 검토부터 6개 액션 전체 before/after 비교 남은 draft 73건(FAQ 20·문의처 19·절차 단계 12·증빙 9·절차 5·일정 5·지원 서비스 3)
 - [ ] 로컬에서 OCR 인용 대조 테스트 실행(`test_real_data_citation_quotes_appear_on_cited_booklet_page`), 불일치 인용 수정
 
 ## 다음
@@ -53,6 +54,7 @@
 - 1차(2026년 4~10월) 일정만 적재, 웹 공고·2차 일정은 범위 밖
 
 ## 리뷰 기록
+- 2026-12-03 사람 검토 7건 리뷰(❌→수정): 잔액 초과 이체 + 보전이 conditional(18쪽과 반대) → `payment_rule`을 AccountAction에도 허용하고 판정 3단계에서 계좌 행위 × 결제수단 규칙을 먼저 적용, 데이터 링크 ACT-OVERBALANCE-01 → PAY-REIMBURSE-01 prohibited(CIT-P18-01). 카드 조합은 그대로 conditional(사용자 결정). 해외 AI 보전 예외 불변 테스트
 - 2026-12-03 reviewer 🟡 반영: RAG 결론 가드에 "제한 업종입니다"·"(결제|사용|이용|지급)이 되지 않" 추가("반영되지 않습니다"는 제외). 조회 가드로 빠지는 수는 그대로(정보 11·판정 12)
 - 2026-12-03 ⑤-4 후속(사용자 결정): 조회 답 결론 가드(판정 표현이 있는 조회 객체 제외·근거 제외, 모두 빠지면 안내 답, RAG 안 감), 판정 표현을 `answer.VERDICT_PHRASE` 하나로(허용형 "~셔도 됩니다·이용하실 수 있습니다·지원됩니다" 추가), 질문 판정 표현 보강(쓸 수 있·낼 수 있·괜찮·되냐·됨?·지원해/되). 리뷰(❌→수정): `제한`·`수 없` 오탐("결제한 내역", "확인할 수 없는")을 좁힘, 값 가드 범위를 draft 객체 + 판정 신호 질문으로 좁힘(정보 질문은 모두 빠지면 RAG 보완), `split_lookup_objects` 하나로 정리, chat.py 안 쓰는 import 제거. 빠지는 조회 객체: 정보 질문 11·판정 신호 질문 12 — 사람 검토 때 FAQ 판정문을 판정 데이터로 옮길지 정한다
 - 2026-12-03 ⑤-4 질문 종류별 담당 리뷰(❌→수정). 반영: LLM이 판정 질문을 정보로 잘못 표시하면 RAG로 가던 경로 차단(`may_defer_to_rag`: 판정 대상 확정 이름·판정 표현이 있으면 안내 답, judgment+lookup 실패도 안내 답), RAG 결론 가드 표현 확대(구매 가능·결제할 수 없·안 됩니다·허용·제한·대상이 아닙 등, 일반 "~할 수 있습니다"는 제외), 의도 분류 오류는 정책 질문으로 계속(500 회귀 수정), RAG 스트림 도중 오류는 안내 답(500 대신), 보조 설명 오류는 템플릿만, 별칭 검사는 지금 질문만(`answer(question, link_text=…)`), RAG insufficient_pdf_evidence는 문의처가 있는 안내 답, CLAUDE.md 액션 수 7. 남은 일: draft FAQ 답변이 조회 답에 판정처럼 보일 수 있음(사람 결정), RAG 스트림 버퍼링으로 첫 글자 지연

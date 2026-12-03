@@ -47,4 +47,4 @@
 - `/health` 전체 상태는 ontology_db 기준(FAISS·Redis는 표시만)
 - 쪽 번호는 안내책자 인쇄 쪽 = PDF 쪽(1~35)
 - 객체의 `citations`는 `cited_by` 링크로도 저장한다
-- `03_spending.yaml`은 rules/spending.yaml(사람 검토)에서 변환했다. 이후 바뀐 판정은 건강보험료 계좌이체 conditional뿐이다
+- `03_spending.yaml`은 rules/spending.yaml(사람 검토)에서 변환했다. 이후 바뀐 판정은 건강보험료 계좌이체 conditional, 사람 검토로 reviewed가 된 의료비(카드 allowed, 8쪽)와 잔액 초과 이체(conditional, 18쪽. 보전으로는 payment_rule로 prohibited)다(2026-12-03). 계좌 행위도 결제수단을 주면 그 결제수단의 payment_rule(데이터)이 있으면 먼저 따른다

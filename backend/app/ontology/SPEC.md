@@ -61,7 +61,7 @@
 | `has_round` | Program → PaymentRound | — | |
 | `requires` | Program·LossReason·SpendingCategory → Obligation | — | 상실 사유 → 즉시 신고 |
 | `on_violation` | Obligation → Consequence | timing | 기록서 미제출 → 지급 중단 |
-| `payment_rule` | SpendingCategory → PaymentMethod | verdict, condition | 월세 × 계좌이체 → conditional |
+| `payment_rule` | SpendingCategory·AccountAction → PaymentMethod | verdict, condition | 월세 × 계좌이체 → conditional, 잔액 초과 이체 × 보전 → prohibited |
 | `requires_evidence` | SpendingCategory → EvidenceDocument | via(PaymentMethod ID), required(always·if_applicable) | 월세 → 주민등록등본(해당자만) |
 | `blocked_at` | PaymentMethod → RestrictedIndustry | — | 카드 → 48업종 |
 | `belongs_to_industry` | SpendingCategory → RestrictedIndustry | — | 노래방 이용 → 노래방 업종 |
@@ -188,7 +188,7 @@
 - `evaluate_spending` 판정 순서
   1. `PaymentMethod.blanket_verdict`가 있으면 그 값(예: 간편결제 prohibited)
   2. 대상이 RestrictedIndustry이거나 `belongs_to_industry`로 업종에 걸리고 경로가 카드면 prohibited
-  3. 대상이 AccountAction이면 그 verdict
+  3. 대상이 AccountAction이면 그 verdict. 단, 결제수단을 주었고 그 계좌 행위 × 결제수단의 `payment_rule`이 있으면 그 규칙(예: 잔액 초과 이체 + 보전 → prohibited, 18쪽)
   4. 경로가 카드면 `SpendingCategory.card_verdict`
   5. 카드 외 경로는 명시된 `payment_rule.verdict`(unclear도 명시값이다. 명시된 값은 default_verdict보다 우선한다)
   6. `payment_rule`이 없으면 `PaymentMethod.default_verdict`(예: 계좌이체·보전 prohibited)
@@ -354,4 +354,4 @@
 | `find_round` 출력에 `status`(ok·unclear) 추가. 쓴 회차가 draft면 unclear | 판정에 쓴 데이터가 draft면 unclear라는 규칙(SPEC 질문 2)을 회차 조회에도 맞추기 위해(④ 리뷰) |
 | ⑤를 "질문 종류별 담당"으로 변경: 판정은 온톨로지만(실패하면 안내 답), 정보는 온톨로지 조회 → 기존 RAG(결론 가드), 스위치 없음. 조회 액션 `lookup_objects`와 속성 `label_ko` 추가, 안내 답의 문의처는 데이터 링크(Program ← contact_for) | 판정 질문이 다시 RAG로 가서 틀리는 것을 구조적으로 막고, 서술형 정보 질문의 범위는 유지하기 위해. RAG 제거는 ⑥ 평가 뒤 결정(사용자 결정 2026-12-02) |
 | 조회 답 결론 가드: draft 객체의 판정문은 항상, reviewed 객체는 판정 신호가 있는 질문에서만 뺀다. 모두 빠지면 판정 신호 있음 → 안내 답, 없음 → RAG 보완. 판정 표현 기준을 RAG 가드와 하나로(`answer.VERDICT_PHRASE`), 질문·답 판정 표현 보강 | draft FAQ 등 판정 핸들러를 거치지 않은 판정문이 조회 답으로 나가는 것을 막기 위해(사용자 결정 2026-12-03) |
-
+| `payment_rule`을 AccountAction에서도 쓴다(판정 3단계에서 결제수단 규칙 먼저) | 사람 검토(2026-12-03)로 잔액 초과 이체를 reviewed로 바꾸자 "보전으로 잔액 초과 이체"가 conditional이 됐다. 18쪽은 해외 AI 구독료 외 보전 불가. 해외 AI 예외는 지출 항목 쪽 규칙이라 충돌하지 않는다(사용자 결정 2026-12-03) |
