@@ -202,8 +202,22 @@ OCR_JSONL_PATH=Data/upstage_youth_allowance_parse.jsonl
 FAISS_INDEX_DIR=backend/faiss_rag_final
 RETRIEVAL_TOP_K=5
 MIN_SIMILARITY_SCORE=0.2
+# 프론트엔드 주소(쉼표 구분). 비우면 localhost:3000/3001만 허용한다.
+CORS_ORIGINS=http://localhost:3001
+```
+
+프론트엔드의 API 주소는 `frontend/.env.local`에 둡니다. Next.js는 `frontend/` 폴더의 env 파일만 읽습니다.
+
+```env
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ```
+
+### 배포할 때
+
+- 백엔드 설치는 `pip install -e ./backend` 하나로 합니다(`backend/pyproject.toml` 기준). 규칙 YAML과 인덱스 경로가 소스 폴더 기준이라 editable 설치로 씁니다.
+- 백엔드 환경변수 `CORS_ORIGINS`에 배포한 프론트엔드 주소를 넣습니다. 예: `CORS_ORIGINS=https://youth.example.com`
+- `NEXT_PUBLIC_API_BASE_URL`은 `npm run build`할 때 코드에 고정됩니다. 빌드 **전에** 배포한 백엔드 주소로 설정합니다. 비어 있으면 사용자 브라우저가 `http://localhost:8000`으로 요청합니다.
+- 검색 인덱스(`FAISS_INDEX_DIR`)는 서버가 처음 검색할 때 한 번 읽고 재사용합니다. 인덱스를 다시 만들면 서버를 재시작합니다.
 
 ### 2. 백엔드 실행
 

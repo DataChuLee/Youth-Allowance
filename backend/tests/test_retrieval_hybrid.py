@@ -299,7 +299,7 @@ def test_retrieve_pdf_documents_with_ensemble_returns_rank_scored_documents(monk
             assert question == "청년수당 신청 자격"
             return [top, tail]
 
-    settings = SimpleNamespace(retrieval_top_k=2)
+    settings = make_retriever_settings()
 
     monkeypatch.setattr(retrieval, "create_ensemble_retriever", lambda _: FakeRetriever())
 
@@ -327,3 +327,64 @@ def test_bm25_with_korean_bigrams_matches_question_with_particle() -> None:
     bm25 = BM25Retriever.from_documents(documents, preprocess_func=retrieval.tokenize_for_bm25, k=1)
 
     assert bm25.invoke("노래방에서 쓴 돈")[0].metadata["chunk_id"] == "table"
+
+
+def make_retriever_settings(index_dir: str = "index-a") -> SimpleNamespace:
+    return SimpleNamespace(
+        faiss_index_dir=Path(index_dir),
+        openai_embedding_model="test-embedding-model",
+        retrieval_top_k=2,
+        retrieval_candidate_k=20,
+        retrieval_rrf_k=60,
+    )
+
+
+def test_retrieve_pdf_documents_with_ensemble_builds_retriever_once_for_same_settings(monkeypatch) -> None:
+    built: list[object] = []
+
+    def fake_create(settings):
+        built.append(settings)
+        return FakeRetriever([make_document("top")])
+
+    monkeypatch.setattr(retrieval, "create_ensemble_retriever", fake_create)
+    settings = make_retriever_settings()
+
+    for _ in range(3):
+        retrieve_pdf_documents_with_ensemble("청년수당 신청 자격", settings)
+
+    assert len(built) == 1
+
+
+def test_retrieve_pdf_documents_with_ensemble_builds_separate_retriever_per_index(monkeypatch) -> None:
+    built: list[object] = []
+
+    def fake_create(settings):
+        built.append(settings)
+        return FakeRetriever([make_document("top")])
+
+    monkeypatch.setattr(retrieval, "create_ensemble_retriever", fake_create)
+
+    retrieve_pdf_documents_with_ensemble("질문", make_retriever_settings("index-a"))
+    retrieve_pdf_documents_with_ensemble("질문", make_retriever_settings("index-b"))
+
+    assert len(built) == 2
+
+
+def test_retrieve_pdf_documents_with_ensemble_retries_after_missing_index(monkeypatch) -> None:
+    calls = {"count": 0}
+
+    def fake_create(_settings):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise IndexMissingError("FAISS 인덱스가 없습니다.")
+        return FakeRetriever([make_document("top")])
+
+    monkeypatch.setattr(retrieval, "create_ensemble_retriever", fake_create)
+    settings = make_retriever_settings()
+
+    with pytest.raises(IndexMissingError):
+        retrieve_pdf_documents_with_ensemble("질문", settings)
+    results = retrieve_pdf_documents_with_ensemble("질문", settings)
+
+    assert calls["count"] == 2
+    assert [item.document.metadata["chunk_id"] for item in results] == ["top"]

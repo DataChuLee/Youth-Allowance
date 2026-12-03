@@ -53,3 +53,6 @@ frontend/*.tsbuildinfo
 /backend/ontology.db
 /backend/audit.db
 /backend/audit.db-*
+
+# pip install -e 빌드 산출물
+/backend/build/

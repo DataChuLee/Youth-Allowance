@@ -26,7 +26,7 @@ docs/
 아키텍처 기준 예상 명령은 다음과 같습니다.
 
 - `python -m venv venv`: 로컬 Python 환경을 생성합니다.
-- `pip install -r requirements.txt`: `requirements.txt`가 생기면 백엔드 의존성을 설치합니다.
+- `pip install -e ./backend`: 백엔드 의존성을 `backend/pyproject.toml` 기준으로 설치합니다.
 - `pytest`: 테스트가 추가되면 백엔드 테스트를 실행합니다.
 - `npm install`, `npm run dev`: `frontend/package.json`이 생기면 프론트엔드 의존성을 설치하고 개발 서버를 실행합니다.
 

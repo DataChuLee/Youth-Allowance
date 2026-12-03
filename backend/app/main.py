@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes import health_router, legacy_router, router
+from app.core.config import Settings
 from app.core.errors import AppError
 from app.ontology.api import router as ontology_router
 
@@ -19,12 +20,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001",
-    ],
+    # get_settings()는 결과를 캐시하므로 import 시점에 부르면 테스트가 바꾼 환경변수가 반영되지 않는다.
+    allow_origins=Settings().cors_origin_list,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
