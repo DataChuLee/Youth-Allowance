@@ -157,12 +157,14 @@ objects:
     names: [예산범위 초과 시 우선 선정]
     priority_order: 1
     basis: 서울런 참여자, 중위소득 80% 이하 단기 근로 청년, 서울청년기지개센터 추천 고립·은둔 청년을 우선 선정
+    review_status: reviewed
     citations: [CIT-P07-17]
   - id: SEL-LOWINCOME-01
     type: SelectionRule
     names: [저소득 순 선정]
     priority_order: 2
     basis: 우선 선정 후 소득(건강보험료 부과액) 낮은 순으로 선정
+    review_status: reviewed
     citations: [CIT-P07-17]
 
   # ---- 지원금 (7쪽) ----

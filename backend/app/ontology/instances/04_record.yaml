@@ -21,6 +21,7 @@ objects:
   - {id: CIT-P24-06, type: Citation, page: 24, quote: "경우 2 불인정 금액만큼 복원 후 복원한 내역에 대한 이체확인증 첨부"}
   - {id: CIT-P24-07, type: Citation, page: 24, quote: "보완을 완료한 이후 5일 이내에 별도의 연락을 받지 못했다면 보완이 완료된 것입니다."}
   - {id: CIT-P24-08, type: Citation, page: 24, quote: "모니터링 기준 : 전월 카드합계액 + 현금신고액"}
+  - {id: CIT-P24-09, type: Citation, page: 24, quote: "현금모니터링 소명 요청하였지만 이에 응하지 않을 경우 별도의 수당 지급이 중단 될 수 있습니다."}
 
   - id: EXP-EXTENSION-01
     type: Exception
@@ -31,8 +32,8 @@ objects:
     review_status: reviewed
     citations: [CIT-P24-01, CIT-P24-02, CIT-P24-03, CIT-P24-04, CIT-P24-05, CIT-P20-02]
 
-  - {id: CSQ-RESTORE-01, type: Consequence, names: [불인정 금액 복원], kind: rejected_restore, timing: 보완 마감일 이내, review_status: draft, citations: [CIT-P23-04, CIT-P24-06]}
-  - {id: CSQ-MONITORSTOP-01, type: Consequence, names: [보완 요청 불응 시 지급 중단], kind: payment_stopped, review_status: draft, citations: [CIT-P23-02]}
+  - {id: CSQ-RESTORE-01, type: Consequence, names: [불인정 금액 복원], kind: rejected_restore, timing: 보완 마감일 이내, review_status: reviewed, citations: [CIT-P23-04, CIT-P24-06]}
+  - {id: CSQ-MONITORSTOP-01, type: Consequence, names: [보완 요청 불응 시 지급 중단], kind: payment_stopped, note: "보완 요청에 불응하면 지급이 중단될 수 있음(확정 아님, 23·24쪽)", review_status: reviewed, citations: [CIT-P23-02, CIT-P24-09]}
 
   - {id: PRC-RECORD-01, type: Procedure, names: [자기성장기록서 작성 방법], summary: 매월 11일~다음달 10일 청년몽땅정보통에서 작성·제출. 다른 경로 불인정, review_status: draft, citations: [CIT-P20-04, CIT-P20-05, CIT-P20-06]}
   - {id: STP-RECORD-01, type: ProcedureStep, names: [기록서 메뉴 이동], order: 1, text: "청년몽땅정보통 로그인 ▶ [마이페이지] ▶ [자기성장기록서] ▶ [2026-N회차]", channel: web, citations: [CIT-P20-05]}

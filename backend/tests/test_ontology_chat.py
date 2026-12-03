@@ -234,10 +234,9 @@ def test_chat_guidance_maps_to_insufficient_evidence_and_skips_rag(layer) -> Non
         ("토스페이로 월세 내도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01")),
         ("계좌이체로 월세 내도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_id="PAY-CARD-01")),
         ("이거 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-NOPE-01")),
-        ("병원비도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01")),
         ("이거 돼?", OntologyLink(action="none", question_type="judgment")),
     ],
-    ids=["unverified_alias", "payment_mismatch", "unknown_id", "medical_unclear", "action_none_judgment"],
+    ids=["unverified_alias", "payment_mismatch", "unknown_id", "action_none_judgment"],
 )
 def test_chat_judgment_failure_never_calls_rag(layer, question, link) -> None:
     answerer, _ = make_answerer(layer, link)
@@ -716,3 +715,29 @@ def test_chat_lookup_drops_verdict_faq_but_keeps_other_objects(layer) -> None:
     for cid in faq_only:
         citation = layer.get_object(cid)
         assert (citation.get("page"), citation.get("quote")) not in shown
+
+
+@pytest.fixture(scope="module")
+def medical_draft_layer(tmp_path_factory) -> OntologyLayer:
+    """의료비(SPD-MEDICAL-01)만 draft로 되돌린 DB. 사람 검토 후에도 draft 판정 경로(unclear → 안내 답)를 확인한다."""
+    import yaml
+
+    directory = tmp_path_factory.mktemp("medical_draft")
+    instances = directory / "instances"
+    instances.mkdir()
+    for path in sorted(INSTANCES_DIR.glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for obj in doc.get("objects") or []:
+            if obj["id"] == "SPD-MEDICAL-01":
+                obj["review_status"] = "draft"
+        (instances / path.name).write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    result = build_ontology_db(SCHEMA_PATH, instances, directory / "ontology.db", directory / "build_audit.db")
+    assert result.ok, result.errors
+    return OntologyLayer(directory / "ontology.db", directory / "audit.db", handlers=HANDLERS)
+
+
+def test_chat_draft_category_unclear_returns_guidance_without_rag(medical_draft_layer) -> None:
+    answerer, _ = make_answerer(medical_draft_layer, OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01"))
+    response, rag, _ = chat("병원비도 돼?", answerer)
+    assert_guidance(response)
+    assert rag.calls == []

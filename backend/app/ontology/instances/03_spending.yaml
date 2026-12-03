@@ -899,7 +899,7 @@ objects:
   - 의료비
   group: 생활비
   card_verdict: allowed
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P08-01
 - id: ACT-CARRYOVER-01
@@ -931,7 +931,7 @@ objects:
   verdict: conditional
   condition: 부족한 금액만큼 먼저 청년수당 계좌로 이체한 후 거래처 계좌로 이체. 일일 이체 한도 1백만 원
   limit_amount: 1000000
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P18-06
   - CIT-P18-07
@@ -1274,6 +1274,13 @@ objects:
   review_status: reviewed
   citations: *id001
 links:
+- type: payment_rule
+  from: ACT-OVERBALANCE-01
+  to: PAY-REIMBURSE-01
+  props:
+    verdict: prohibited
+  citations:
+  - CIT-P18-01
 - type: payment_rule
   from: SPD-RENT-01
   to: PAY-TRANSFER-01

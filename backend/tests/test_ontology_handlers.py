@@ -354,9 +354,28 @@ def test_evaluate_spending_food_without_payment_picks_card_allowed(layer) -> Non
     assert result["payment_id"] == "PAY-CARD-01"
 
 
-def test_evaluate_spending_draft_category_returns_unclear(layer) -> None:
-    # SPD-MEDICAL-01은 draft다. card_verdict가 allowed여도 판정에 쓰지 않는다.
+def test_evaluate_spending_draft_category_returns_unclear(tmp_path) -> None:
+    # draft 지출 항목은 card_verdict가 allowed여도 판정에 쓰지 않는다(의료비를 draft로 되돌린 DB).
+    layer = build_variant(tmp_path, draft_ids={"SPD-MEDICAL-01"})
     assert spending(layer, "SPD-MEDICAL-01", "PAY-CARD-01")["verdict"] == "unclear"
+
+
+def test_evaluate_spending_reviewed_medical_by_card_is_allowed_with_page_8(layer) -> None:
+    # 사람 검토(2026-12-03): 8쪽 "주거비, 생활비, 교육비, 의료비 등으로 … 자율적으로 사용 가능"
+    result = spending(layer, "SPD-MEDICAL-01", "PAY-CARD-01")
+    assert result["verdict"] == "allowed"
+    assert {layer.get_object(c)["page"] for c in result["citation_ids"]} >= {8}
+
+
+def test_evaluate_spending_reviewed_medical_by_transfer_is_prohibited(layer) -> None:
+    # 13쪽 현금 사용(계좌이체) 가능 항목 3개에 의료비는 없다
+    assert spending(layer, "SPD-MEDICAL-01", "PAY-TRANSFER-01")["verdict"] == "prohibited"
+
+
+def test_evaluate_spending_reviewed_overbalance_transfer_is_conditional_with_page_18(layer) -> None:
+    result = spending(layer, "ACT-OVERBALANCE-01", "PAY-TRANSFER-01")
+    assert result["verdict"] == "conditional"
+    assert {layer.get_object(c)["page"] for c in result["citation_ids"]} >= {18}
 
 
 def test_evaluate_spending_with_unknown_target_raises_not_found_and_audits_rejected(layer, audit_path) -> None:
@@ -777,3 +796,43 @@ def test_check_eligibility_with_draft_exception_omits_condition_and_marks_unknow
 
     assert result["conditions"] == []
     assert matched(result)["EXP-SHORTTERM-01"] == "unknown"
+
+
+# ---- 계좌 행위 × 결제수단 규칙(payment_rule, 사용자 결정 2026-12-03) ----
+
+
+def test_evaluate_spending_overbalance_by_reimbursement_is_prohibited_with_page_18(layer) -> None:
+    # 18쪽: 해외 생성형 AI 구독료 외에는 어떤 경우에도 보전 불가
+    result = spending(layer, "ACT-OVERBALANCE-01", "PAY-REIMBURSE-01")
+    assert result["verdict"] == "prohibited"
+    assert result["payment_id"] == "PAY-REIMBURSE-01"
+    assert "CIT-P18-01" in result["citation_ids"]
+
+
+@pytest.mark.parametrize("payment_id", [None, "PAY-CARD-01", "PAY-TRANSFER-01"])
+def test_evaluate_spending_overbalance_without_rule_keeps_action_verdict(layer, payment_id) -> None:
+    assert spending(layer, "ACT-OVERBALANCE-01", payment_id)["verdict"] == "conditional"
+
+
+def test_evaluate_spending_account_action_rule_uses_data_not_code(tmp_path) -> None:
+    # 규칙 링크를 지우면 계좌 행위의 verdict로 돌아간다(코드에 결제수단 ID·kind를 두지 않았는지 확인)
+    def drop_rule(name, doc):
+        doc["links"] = [l for l in doc.get("links") or []
+                        if not (l["type"] == "payment_rule" and l["from"] == "ACT-OVERBALANCE-01")]
+
+    layer = build_variant(tmp_path, mutate=drop_rule)
+    assert spending(layer, "ACT-OVERBALANCE-01", "PAY-REIMBURSE-01")["verdict"] == "conditional"
+
+
+def test_evaluate_spending_draft_account_action_with_rule_is_unclear(tmp_path) -> None:
+    layer = build_variant(tmp_path, draft_ids={"ACT-OVERBALANCE-01"})
+    assert spending(layer, "ACT-OVERBALANCE-01", "PAY-REIMBURSE-01")["verdict"] == "unclear"
+
+
+def test_evaluate_spending_overseas_ai_reimbursement_exception_unchanged(layer) -> None:
+    # 해외 생성형 AI 구독료 보전 예외는 지출 항목 쪽 payment_rule이라 영향이 없다
+    targets = [o["id"] for o in layer.get_objects("SpendingCategory")
+               if any(link["object"]["id"] == "PAY-REIMBURSE-01" for link in layer.links_of(o["id"], "payment_rule"))]
+    assert targets
+    for target_id in targets:
+        assert spending(layer, target_id, "PAY-REIMBURSE-01")["verdict"] in {"allowed", "conditional"}

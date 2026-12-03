@@ -3,7 +3,7 @@
 판정 순서(SPEC ④):
 1. 결제수단의 blanket_verdict(항목과 무관, 예: 간편결제)
 2. 사용 불가 업종(대상이 업종이거나 belongs_to_industry) × 카드 → prohibited
-3. 대상이 계좌 행위면 그 verdict
+3. 대상이 계좌 행위면 그 verdict. 단, 결제수단을 주었고 계좌 행위 × 그 결제수단의 payment_rule이 있으면 그 규칙
 4. 카드면 지출 항목의 card_verdict
 5. 카드 외 경로는 명시된 payment_rule(unclear도 명시값)
 6. payment_rule이 없으면 결제수단의 default_verdict
@@ -40,6 +40,12 @@ def _evidence(layer, target: dict, method: dict) -> list[dict]:
     ]
 
 
+def _rule_for(layer, target: dict, method: dict) -> dict | None:
+    """대상 × 결제수단의 payment_rule 링크(데이터). 없으면 None."""
+    rules = [link for link in layer.links_of(target["id"], "payment_rule") if link["object"]["id"] == method["id"]]
+    return rules[0] if rules else None
+
+
 def evaluate(layer, target: dict, method: dict) -> dict:
     """대상 × 결제수단 하나의 판정."""
     result = {"verdict": "unclear", "payment_id": method["id"], "condition": None, "evidence": [],
@@ -61,9 +67,8 @@ def evaluate(layer, target: dict, method: dict) -> dict:
             return done(target["card_verdict"], condition=target.get("condition"), basis=target)
         return done("unclear")  # 막히지 않은 업종 자체는 판정 근거가 없다
 
-    rules = [link for link in layer.links_of(target["id"], "payment_rule") if link["object"]["id"] == method["id"]]
-    if rules:
-        rule = rules[0]
+    rule = _rule_for(layer, target, method)
+    if rule is not None:
         result["evidence"] = _evidence(layer, target, method)
         return done(rule["props"]["verdict"], condition=rule["props"].get("condition"),
                     extra=rule["citation_ids"], basis=target)
@@ -91,6 +96,13 @@ def evaluate_spending(layer, payload: dict[str, Any]) -> dict:
         # 계좌 행위는 결제수단과 무관한 판정이다. 다만 결제수단을 주면 1단계(일괄 금지)를 먼저 적용한다.
         if method is not None and method.get("blanket_verdict"):
             return {"target_id": target["id"], **evaluate(layer, target, method)}
+        # 계좌 행위 × 결제수단 규칙이 데이터에 있으면 그것을 따른다(예: 잔액 초과 이체 + 보전 = 불가, 18쪽).
+        rule = _rule_for(layer, target, method) if method is not None else None
+        if rule is not None:
+            verdict = rule["props"]["verdict"] if is_reviewed(target) else "unclear"
+            return {"verdict": verdict, "target_id": target["id"], "payment_id": method["id"],
+                    "condition": rule["props"].get("condition"), "evidence": [],
+                    "citation_ids": citation_ids_of(target, method, extra=rule["citation_ids"])}
         verdict = target["verdict"] if is_reviewed(target) else "unclear"
         return {"verdict": verdict, "target_id": target["id"], "payment_id": None,
                 "condition": target.get("condition"), "evidence": [], "citation_ids": citation_ids_of(target)}

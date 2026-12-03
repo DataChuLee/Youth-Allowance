@@ -255,7 +255,7 @@ link_types:
     properties:
       - {name: timing, datatype: text}
   - name: payment_rule
-    from: [SpendingCategory]
+    from: [SpendingCategory, AccountAction]
     to: [PaymentMethod]
     properties:
       - {name: verdict, datatype: enum, required: true, allowed: *verdict}

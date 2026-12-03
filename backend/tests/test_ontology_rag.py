@@ -265,8 +265,16 @@ def test_to_action_payload_other_actions_map_only_given_fields(layer, link, acti
 # ---- 3단계: 답변 작성 단위 (compose_answer) ----
 
 
-def test_compose_answer_with_unclear_returns_none(layer) -> None:
+def _medical_draft(doc) -> None:
+    for obj in doc.get("objects") or []:
+        if obj["id"] == "SPD-MEDICAL-01":
+            obj["review_status"] = "draft"
+
+
+def test_compose_answer_with_unclear_returns_none(tmp_path) -> None:
+    layer = build_variant(tmp_path, _medical_draft)
     result = layer.run_action("evaluate_spending", {"target_id": "SPD-MEDICAL-01"})["result"]
+    assert result["verdict"] == "unclear"
     assert compose_answer(layer, "evaluate_spending", result, []) is None
 
 
@@ -443,7 +451,8 @@ def test_answer_with_action_none_on_info_question_defers_to_rag(layer) -> None:
     assert len(fake.calls) == 1
 
 
-def test_answer_with_draft_only_category_is_unclear_and_returns_guidance(layer) -> None:
+def test_answer_with_draft_only_category_is_unclear_and_returns_guidance(tmp_path) -> None:
+    layer = build_variant(tmp_path, _medical_draft)
     answer, _ = run(layer, "병원비도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01"))
     assert_guidance(answer)
 

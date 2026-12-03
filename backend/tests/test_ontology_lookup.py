@@ -507,13 +507,12 @@ def test_answer_when_link_returns_invalid_output_returns_guidance(layer) -> None
         ("제로페이로 월세 내도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_mentioned=True)),
         ("이거 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-NOPE-01")),
         ("이거 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-NOPE-01", question_type="info")),
-        ("병원비도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01")),
         ("이거 돼?", OntologyLink(action="none", question_type="judgment")),
         ("키보드 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-STUDYDEVICES-01", unverified_alias=True)),
         ("3월 1일이면 몇 회차야?", OntologyLink(action="find_round", date="2026-03-01")),
     ],
     ids=["unverified_alias", "payment_mismatch", "payment_not_linked", "unknown_id",
-         "judgment_action_info_type", "medical_unclear", "action_none_judgment", "link_flags_unverified", "round_out_of_range"],
+         "judgment_action_info_type", "action_none_judgment", "link_flags_unverified", "round_out_of_range"],
 )
 def test_answer_judgment_failure_never_defers_to_rag(layer, question, link) -> None:
     answer, _ = run(layer, question, link)
@@ -551,3 +550,28 @@ def test_lookup_and_guidance_code_has_no_object_ids_or_phone_numbers(relative) -
     source = (ONTOLOGY_DIR / relative).read_text(encoding="utf-8")
     assert OBJECT_ID_PATTERN.findall(source) == []
     assert PHONE_PATTERN.findall(source) == []
+
+
+@pytest.fixture(scope="module")
+def medical_draft_layer(tmp_path_factory) -> OntologyLayer:
+    """의료비(SPD-MEDICAL-01)만 draft로 되돌린 DB. 사람 검토 후에도 draft 판정 경로(unclear → 안내 답)를 확인한다."""
+    import yaml
+
+    directory = tmp_path_factory.mktemp("medical_draft")
+    instances = directory / "instances"
+    instances.mkdir()
+    for path in sorted(INSTANCES_DIR.glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for obj in doc.get("objects") or []:
+            if obj["id"] == "SPD-MEDICAL-01":
+                obj["review_status"] = "draft"
+        (instances / path.name).write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    result = build_ontology_db(SCHEMA_PATH, instances, directory / "ontology.db", directory / "build_audit.db")
+    assert result.ok, result.errors
+    return OntologyLayer(directory / "ontology.db", directory / "audit.db", handlers=HANDLERS)
+
+
+def test_answer_draft_category_unclear_never_defers_to_rag(medical_draft_layer) -> None:
+    answer, _ = run(medical_draft_layer, "병원비도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01"))
+    assert answer.kind == "guidance"
+    assert lines(answer)[0] == GUIDANCE_FIRST_LINE

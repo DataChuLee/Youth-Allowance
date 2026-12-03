@@ -312,6 +312,7 @@ objects:
   unit: 원
   status: planned
   note: 검토 중인 제도(안). 판정에 쓰지 않는다
+  review_status: reviewed
   citations:
   - CIT-P28-02
   - CIT-P28-03
