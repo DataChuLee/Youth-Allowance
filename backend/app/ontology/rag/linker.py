@@ -12,14 +12,26 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.ontology.handlers.lookup import lookup_target_types
+
 LINKABLE_TYPES = ("SpendingCategory", "PaymentMethod", "RestrictedIndustry", "AccountAction")
 ActionName = Literal[
-    "check_eligibility", "evaluate_spending", "check_loss", "calc_employment_bonus", "find_round", "explain_exceptions", "none"
+    "check_eligibility", "evaluate_spending", "check_loss", "calc_employment_bonus", "find_round", "explain_exceptions",
+    "lookup_objects", "none",
 ]
+QuestionType = Literal["judgment", "info", "general"]
+JUDGMENT_ACTIONS = frozenset(
+    {"check_eligibility", "evaluate_spending", "check_loss", "calc_employment_bonus", "find_round", "explain_exceptions"}
+)
 
 
 class OntologyLink(BaseModel):
-    action: ActionName = Field(description="판정 액션. 가능 여부·금액·기간을 묻는 질문이 아니거나 맞는 대상이 없으면 none")
+    question_type: QuestionType = Field(
+        default="judgment",
+        description="judgment=가능 여부·자격·상실·성공금·회차 판정, info=내용·기간·방법·연락처 등 정보, general=인사·잡담",
+    )
+    action: ActionName = Field(description="판정 액션 또는 정보 질문의 lookup_objects. 맞는 대상이 없으면 none")
+    object_ids: list[str] = Field(default_factory=list, description="lookup_objects: 정보를 보여줄 목록의 객체 ID")
     target_id: str | None = Field(default=None, description="evaluate_spending: 목록의 지출 항목·업종·계좌 행위 ID")
     payment_id: str | None = Field(default=None, description="evaluate_spending: 질문에 나온 결제수단 ID. 없으면 null")
     object_id: str | None = Field(default=None, description="explain_exceptions: 예외를 설명할 객체 ID")
@@ -95,10 +107,18 @@ def build_catalog(layer) -> str:
     lines.append("[예외 설명 대상(object_id)]")
     for type_name in ("Requirement", "Exclusion", "LossReason", "Obligation"):
         lines += [f"- {obj['id']}: {', '.join(obj.get('names') or [])}" for obj in layer.get_objects(type_name)]
+    lines.append("[정보 조회 대상(object_ids)]")
+    for type_name in sorted(lookup_target_types(layer)):
+        lines += [f"- {obj['id']}: {', '.join(obj.get('names') or [])}" for obj in layer.get_objects(type_name)]
     return "\n".join(lines)
 
 
 LINK_SYSTEM_PROMPT = """너는 서울시 청년수당 질문을 온톨로지 판정 액션과 입력에 연결하는 분류기다. 결론(가능/불가)은 정하지 않는다.
+
+question_type:
+- judgment: 가능 여부("~해도 되나요/돼요/가능한가요/받을 수 있나요"), 신청 자격, 자격 상실, 취업성공금 금액·지급일, 특정 날짜의 회차
+- info: 내용·기간·방법·절차·연락처·서류 목록처럼 정보를 묻는 질문. action은 lookup_objects, object_ids는 [정보 조회 대상]에서 고른다(없으면 빈 목록)
+- general: 인사·잡담
 
 액션:
 - evaluate_spending: 무엇을 사거나 내는 데 청년수당을 써도 되는지(지출 가능 여부). target_id는 목록의 지출 항목·계좌 행위·업종 ID, payment_id는 질문에 나온 결제수단 ID(없으면 null)
@@ -107,7 +127,8 @@ LINK_SYSTEM_PROMPT = """너는 서울시 청년수당 질문을 온톨로지 판
 - calc_employment_bonus: 취업성공금이 얼마이고 언제 나오는지. report_date(YYYY-MM-DD)
 - find_round: 날짜 기준 회차·자기성장기록서 작성 기간·지급일. date(YYYY-MM-DD)
 - explain_exceptions: 어떤 규칙에 어떤 예외가 있는지. object_id
-- none: 위에 해당하지 않음(방법·절차·연락처·일반 설명 질문, 목록에 맞는 대상이 없음)
+- lookup_objects: 정보 질문. object_ids
+- none: 위에 해당하지 않거나 목록에 맞는 대상이 없음
 
 연결 원칙:
 - 목록의 이름·표현과 뜻이 같은 경우만 연결한다. 책자에 없는 물건은 목록 항목의 범주에 분명히 들 때만 연결한다.
@@ -139,6 +160,7 @@ ACTION_FIELDS = {
     "calc_employment_bonus": ("report_date",),
     "find_round": ("date",),
     "explain_exceptions": ("object_id",),
+    "lookup_objects": ("object_ids",),
 }
 ELIGIBILITY_FIELDS = ("age", "is_veteran", "residence_seoul", "income_band", "employment_status", "student_status", "flags")
 

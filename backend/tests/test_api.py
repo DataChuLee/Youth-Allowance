@@ -1,5 +1,6 @@
 import logging
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api.schemas import ChatResponse, Source
@@ -34,29 +35,19 @@ def test_chat_rejects_empty_question() -> None:
     }
 
 
-def test_chat_returns_fallback_for_valid_question() -> None:
-    client = TestClient(app)
-    response = client.post("/api/v1/chat", json={"question": "청년수당 사용처는?"})
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "answer": "안내책자에서 해당 내용을 확인하지 못했습니다. 최신 공식 안내 확인이 필요할 수 있습니다.",
-        "sources": [],
-        "status": "insufficient_pdf_evidence",
-        "needs_external_search": True,
-        "intent": "rag",
-    }
+@pytest.fixture(autouse=True)
+def fake_chat_answerer(monkeypatch):
+    """실제 OpenAI·ontology.db 없이: 답변기는 가짜로 바꿔 끼운다(get_chat_answerer)."""
+    sentinel = object()
+    monkeypatch.setattr("app.api.routes.get_chat_answerer", lambda: sentinel)
+    return sentinel
 
 
-def test_chat_returns_graph_response(monkeypatch) -> None:
-    def fake_run_chat_graph(
-        question: str,
-        thread_id: str | None = None,
-        history: list[dict[str, str]] | None = None,
-    ) -> ChatResponse:
-        assert question == "청년수당 사용처는?"
-        assert thread_id == "tab-123"
-        assert history == [{"role": "user", "content": "이전 질문"}]
+def test_chat_returns_ontology_chat_response(monkeypatch, fake_chat_answerer) -> None:
+    calls: list[tuple[tuple, dict]] = []
+
+    def fake_run_ontology_chat(*args, **kwargs) -> ChatResponse:
+        calls.append((args, kwargs))
         return ChatResponse(
             answer="사용처 답변",
             sources=[
@@ -73,7 +64,7 @@ def test_chat_returns_graph_response(monkeypatch) -> None:
             needs_external_search=False,
         )
 
-    monkeypatch.setattr("app.api.routes.run_chat_graph", fake_run_chat_graph)
+    monkeypatch.setattr("app.api.routes.run_ontology_chat", fake_run_ontology_chat)
     client = TestClient(app)
 
     response = client.post(
@@ -89,16 +80,19 @@ def test_chat_returns_graph_response(monkeypatch) -> None:
     assert response.json()["answer"] == "사용처 답변"
     assert response.json()["sources"][0]["page"] == 12
     assert response.json()["sources"][0]["score"] == 0.87
+    args, kwargs = calls[0]
+    question = args[0] if args else kwargs["question"]
+    history = args[1] if len(args) > 1 else kwargs["history"]
+    assert question == "청년수당 사용처는?"
+    assert history == [{"role": "user", "content": "이전 질문"}]
+    assert kwargs["answerer"] is fake_chat_answerer
 
 
 def test_chat_stream_returns_token_and_done_events(monkeypatch) -> None:
-    def fake_prepare_chat_stream(
-        question: str,
-        thread_id: str | None = None,
-        history: list[dict[str, str]] | None = None,
-    ) -> PreparedChatStream:
+    def fake_prepare_ontology_chat_stream(*args, **kwargs) -> PreparedChatStream:
+        question = args[0] if args else kwargs["question"]
+        history = args[1] if len(args) > 1 else kwargs["history"]
         assert question == "청년수당 사용처는?"
-        assert thread_id == "tab-stream"
         assert history == [{"role": "assistant", "content": "이전 답변"}]
         return PreparedChatStream(
             chunks=iter(["사용처", " 답변"]),
@@ -117,7 +111,7 @@ def test_chat_stream_returns_token_and_done_events(monkeypatch) -> None:
             intent="rag",
         )
 
-    monkeypatch.setattr("app.api.routes.prepare_chat_stream", fake_prepare_chat_stream)
+    monkeypatch.setattr("app.api.routes.prepare_ontology_chat_stream", fake_prepare_ontology_chat_stream)
     client = TestClient(app)
 
     response = client.post(
@@ -160,7 +154,7 @@ def test_server_session_history_endpoint_is_not_available() -> None:
 
 def test_legacy_chat_route_is_deprecated_and_compatible(monkeypatch) -> None:
     monkeypatch.setattr(
-        "app.api.routes.run_chat_graph",
+        "app.api.routes.run_ontology_chat",
         lambda *_args, **_kwargs: ChatResponse(
             answer="호환 답변",
             sources=[],
@@ -189,7 +183,7 @@ def test_chat_does_not_log_question_history_or_thread_id(
     history = "민감한 이전 답변 123456"
     thread_id = "private-thread-id-abcdef"
     monkeypatch.setattr(
-        "app.api.routes.run_chat_graph",
+        "app.api.routes.run_ontology_chat",
         lambda *_args, **_kwargs: ChatResponse(
             answer="안전한 응답",
             sources=[],
@@ -232,7 +226,7 @@ def test_unexpected_error_uses_common_error_schema(monkeypatch) -> None:
     def fail_chat(*_args, **_kwargs):
         raise RuntimeError("unexpected failure")
 
-    monkeypatch.setattr("app.api.routes.run_chat_graph", fail_chat)
+    monkeypatch.setattr("app.api.routes.run_ontology_chat", fail_chat)
     client = TestClient(app, raise_server_exceptions=False)
 
     response = client.post("/api/v1/chat", json={"question": "오류 테스트"})
@@ -250,7 +244,7 @@ def test_chat_stream_error_event_uses_common_error_schema(monkeypatch) -> None:
         yield ""
 
     monkeypatch.setattr(
-        "app.api.routes.prepare_chat_stream",
+        "app.api.routes.prepare_ontology_chat_stream",
         lambda *_args, **_kwargs: PreparedChatStream(
             chunks=fail_chunks(),
             sources=[],

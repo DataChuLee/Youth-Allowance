@@ -1,12 +1,14 @@
 """⑤ RAG 연결 1~3단계 테스트: 질문 연결(linker) → 판정(layer.run_action) → 답변 작성(answer).
 
 SPEC ⑤: 결론 문장은 verdict 템플릿이고 LLM은 보조 설명만 쓴다. 보조 설명이 결론과 반대면 템플릿만 쓴다.
-`unverified_aliases`에 걸리거나, 연결된 객체가 없거나, 판정이 unclear면 None(기존 RAG로 넘김).
+질문 종류별 담당(사용자 결정 2026-12-02): answer()는 None을 돌려주지 않는다.
+판정 질문에서 `unverified_aliases`에 걸리거나, 연결된 객체가 없거나, 판정이 unclear면 kind=guidance(안내 답).
+정보 질문에서 조회가 안 되면 kind=defer_to_rag. 판정 성공은 kind=judgment.
 근거는 Citation 쪽수와 원문 인용이다.
 
 실제 저장소 데이터(schema.yaml + instances/)를 module scope로 tmp에 빌드해 쓴다.
 LLM 자리(link·explain)에는 모두 가짜 callable을 넣는다. 실제 OpenAI는 호출하지 않는다.
-범위 밖: /chat 그래프 연결, ONTOLOGY_ENABLED 스위치, eval.
+조회·안내 답은 test_ontology_lookup.py, /chat 연결은 test_ontology_chat.py. 범위 밖: eval.
 """
 
 from __future__ import annotations
@@ -82,7 +84,7 @@ class FakeExplain:
         return self.text
 
 
-def run(layer: OntologyLayer, question: str, link: OntologyLink, explain: FakeExplain | None = None) -> tuple[OntologyAnswer | None, FakeLink]:
+def run(layer: OntologyLayer, question: str, link: OntologyLink, explain: FakeExplain | None = None) -> tuple[OntologyAnswer, FakeLink]:
     fake = FakeLink(link)
     answerer = OntologyAnswerer(layer, link=fake, explain=explain)
     return answerer.answer(question), fake
@@ -90,6 +92,17 @@ def run(layer: OntologyLayer, question: str, link: OntologyLink, explain: FakeEx
 
 def lines(answer: OntologyAnswer) -> list[str]:
     return answer.answer.splitlines()
+
+
+GUIDANCE_FIRST_LINE = "안내책자 기준으로 확인할 수 없는 질문입니다."
+
+
+def assert_guidance(answer: OntologyAnswer | None) -> None:
+    """판정 질문이 판정되지 않으면 RAG로 넘기지 않고 안내 답을 준다."""
+    assert answer is not None
+    assert answer.kind == "guidance"
+    assert answer.verdict == "unclear"
+    assert lines(answer)[0] == GUIDANCE_FIRST_LINE
 
 
 def audit_rows(path: Path) -> list[dict]:
@@ -305,6 +318,7 @@ def test_answer_keyboard_as_study_device_is_conditional_with_page_31(layer) -> N
     link = OntologyLink(action="evaluate_spending", target_id="SPD-STUDYDEVICES-01")
     answer, fake = run(layer, KEYBOARD_QUESTION, link)
     assert answer is not None
+    assert answer.kind == "judgment"
     assert answer.action == "evaluate_spending"
     assert answer.verdict == "conditional"
     assert answer.answer.startswith(TEMPLATE_CONDITIONAL)
@@ -327,6 +341,7 @@ def test_answer_keyboard_with_easy_pay_is_prohibited_with_page_12(layer) -> None
     link = OntologyLink(action="evaluate_spending", target_id="SPD-STUDYDEVICES-01", payment_id="PAY-EASYPAY-01")
     answer, _ = run(layer, KEYBOARD_QUESTION, link)
     assert answer is not None
+    assert answer.kind == "judgment"
     assert answer.verdict == "prohibited"
     assert answer.answer.startswith(TEMPLATE_PROHIBITED)
     assert any(line.startswith("- 근거(12쪽): ") and "간편 결제 불가" in line for line in lines(answer))
@@ -384,46 +399,53 @@ def test_answer_age_only_is_downgraded_to_conditional_with_unsaid_requirements(l
     assert "age" not in answer.assumed
 
 
-def test_answer_with_only_unverified_alias_returns_none_without_calling_llm(layer) -> None:
+def test_answer_with_only_unverified_alias_returns_guidance_without_calling_llm(layer) -> None:
     link = OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_id="PAY-EASYPAY-01")
     answer, fake = run(layer, "토스페이로 월세 내도 돼?", link)
-    assert answer is None
+    assert_guidance(answer)
     assert fake.calls == []
 
 
-def test_answer_with_unverified_alias_only_question_returns_none_without_calling_llm(layer) -> None:
+def test_answer_with_unverified_alias_only_question_returns_guidance_without_calling_llm(layer) -> None:
     link = OntologyLink(action="evaluate_spending", target_id="SPD-STUDYDEVICES-01", payment_id="PAY-EASYPAY-01")
     answer, fake = run(layer, "토스페이로 결제해도 돼?", link)
-    assert answer is None
+    assert_guidance(answer)
     assert fake.calls == []
 
 
-def test_answer_when_link_flags_unverified_alias_returns_none(layer) -> None:
+def test_answer_when_link_flags_unverified_alias_returns_guidance(layer) -> None:
     link = OntologyLink(action="evaluate_spending", target_id="SPD-STUDYDEVICES-01", unverified_alias=True)
     answer, fake = run(layer, KEYBOARD_QUESTION, link)
-    assert answer is None
+    assert_guidance(answer)
     assert len(fake.calls) == 1
 
 
-def test_answer_with_unknown_object_id_returns_none(layer) -> None:
+def test_answer_with_unknown_object_id_returns_guidance(layer) -> None:
     answer, _ = run(layer, "이거 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-NOPE-01"))
-    assert answer is None
+    assert_guidance(answer)
 
 
-def test_answer_with_invalid_target_type_returns_none(layer) -> None:
+def test_answer_with_invalid_target_type_returns_guidance(layer) -> None:
     answer, _ = run(layer, "이거 돼?", OntologyLink(action="evaluate_spending", target_id="PRG-YOUTH-01"))
-    assert answer is None
+    assert_guidance(answer)
 
 
-def test_answer_with_action_none_returns_none(layer) -> None:
-    answer, fake = run(layer, "청년수당 담당자 연락처 알려줘", OntologyLink(action="none"))
-    assert answer is None
+def test_answer_with_action_none_on_judgment_question_returns_guidance(layer) -> None:
+    answer, fake = run(layer, "이거 돼?", OntologyLink(action="none"))
+    assert_guidance(answer)
     assert len(fake.calls) == 1
 
 
-def test_answer_with_draft_only_category_is_unclear_and_returns_none(layer) -> None:
+def test_answer_with_action_none_on_info_question_defers_to_rag(layer) -> None:
+    answer, fake = run(layer, "청년수당 담당자 연락처 알려줘", OntologyLink(action="none", question_type="info"))
+    assert answer is not None
+    assert answer.kind == "defer_to_rag"
+    assert len(fake.calls) == 1
+
+
+def test_answer_with_draft_only_category_is_unclear_and_returns_guidance(layer) -> None:
     answer, _ = run(layer, "병원비도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01"))
-    assert answer is None
+    assert_guidance(answer)
 
 
 def test_answer_check_loss_employment_is_lost_and_mentions_report(layer) -> None:
@@ -451,9 +473,9 @@ def test_answer_find_round_reports_round_number(layer) -> None:
     assert "3회차" in answer.answer
 
 
-def test_answer_find_round_out_of_range_date_returns_none(layer) -> None:
+def test_answer_find_round_out_of_range_date_returns_guidance(layer) -> None:
     answer, _ = run(layer, "3월 1일이면 몇 회차야?", OntologyLink(action="find_round", date="2026-03-01"))
-    assert answer is None
+    assert_guidance(answer)
 
 
 def test_answer_explain_exceptions_status_ok(layer) -> None:
@@ -560,10 +582,10 @@ RENT_NO_PAYMENT = OntologyLink(action="evaluate_spending", target_id="SPD-RENT-0
 
 
 @pytest.mark.parametrize("question", ["토스 페이로 월세 내도 돼?", "토스페이로월세 내도 돼?"])
-def test_answer_with_spaced_unverified_alias_returns_none(layer, question) -> None:
+def test_answer_with_spaced_unverified_alias_returns_guidance(layer, question) -> None:
     answer, link = run(layer, question, RENT_NO_PAYMENT)
 
-    assert answer is None
+    assert_guidance(answer)
     assert link.calls == []
 
 
@@ -575,17 +597,17 @@ def test_answer_with_verified_payment_in_question_forces_that_payment(layer) -> 
     assert "필요 서류" in answer.answer
 
 
-def test_answer_with_llm_payment_different_from_question_payment_returns_none(layer) -> None:
+def test_answer_with_llm_payment_different_from_question_payment_returns_guidance(layer) -> None:
     link = OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_id="PAY-CARD-01")
 
-    assert run(layer, "계좌이체로 월세 내도 돼?", link)[0] is None
+    assert_guidance(run(layer, "계좌이체로 월세 내도 돼?", link)[0])
 
 
-def test_answer_with_payment_mentioned_but_not_linked_returns_none(layer) -> None:
-    # 데이터에 없는 결제수단(제로페이)을 말했는데 결제수단을 고르지 못하면 판정하지 않는다.
+def test_answer_with_payment_mentioned_but_not_linked_returns_guidance(layer) -> None:
+    # 데이터에 없는 결제수단(제로페이)을 말했는데 결제수단을 고르지 못하면 판정하지 않고 안내 답을 준다.
     link = OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_mentioned=True)
 
-    assert run(layer, "제로페이로 월세 내도 돼?", link)[0] is None
+    assert_guidance(run(layer, "제로페이로 월세 내도 돼?", link)[0])
 
 
 def test_answer_without_payment_states_assumed_payment_basis(layer) -> None:
@@ -624,19 +646,24 @@ def test_answer_eligibility_without_flags_is_not_allowed_and_cites_requirements(
     assert {s.page for s in answer.sources} == {7}
 
 
-def test_answer_with_handler_failure_returns_none(layer, monkeypatch) -> None:
+def test_answer_with_handler_failure_returns_guidance(layer, monkeypatch) -> None:
     def boom(*args, **kwargs):
         raise RuntimeError("handler broke")
 
     monkeypatch.setitem(layer.handlers, "spending", boom)
 
-    assert run(layer, "월세 계좌이체 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01"))[0] is None
+    assert_guidance(run(layer, "월세 계좌이체 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01"))[0])
 
 
-def test_answer_with_missing_db_returns_none(tmp_path) -> None:
+def test_answer_with_missing_db_returns_guidance(tmp_path) -> None:
+    # DB가 없으면 질문 종류도 모르니 안전한 쪽(안내 답)으로 간다. None을 돌려주지 않는다.
     layer = OntologyLayer(tmp_path / "missing.db", tmp_path / "audit.db", HANDLERS)
 
-    assert OntologyAnswerer(layer, FakeLink(RENT_NO_PAYMENT)).answer("월세 내도 돼?") is None
+    answer = OntologyAnswerer(layer, FakeLink(RENT_NO_PAYMENT)).answer("월세 내도 돼?")
+
+    assert answer is not None
+    assert answer.kind == "guidance"
+    assert answer.answer.splitlines()[0] == GUIDANCE_FIRST_LINE
 
 
 def test_answer_explain_exceptions_shows_names_not_ids_or_enums(layer) -> None:
@@ -680,3 +707,36 @@ def test_link_prompt_without_single_program_year_omits_year_line(layer, monkeypa
 @pytest.mark.parametrize("text", ["못해요.", "구매 못합니다."])
 def test_guard_explanation_drops_attached_mot_for_positive_verdict(text) -> None:
     assert guard_explanation("allowed", text) is None
+
+
+# ---- 리뷰 반영 ----
+
+
+class BrokenExplain:
+    def __call__(self, system_prompt: str, user_text: str) -> str:
+        raise RuntimeError("writer down")
+
+
+def test_answer_explain_error_keeps_template_answer(layer) -> None:
+    fake = FakeLink(OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_id="PAY-TRANSFER-01"))
+    answer = OntologyAnswerer(layer, link=fake, explain=BrokenExplain()).answer("월세 계좌이체 돼?")
+    assert answer.kind == "judgment"
+    assert answer.verdict == "conditional"
+
+
+def test_answer_alias_check_ignores_link_text_history(layer) -> None:
+    # 이전 대화의 "토스페이"가 지금 질문의 판정을 막지 않는다. 연결 LLM에는 link_text가 간다.
+    fake = FakeLink(OntologyLink(action="evaluate_spending", target_id="SPD-RENT-01", payment_id="PAY-TRANSFER-01"))
+    answer = OntologyAnswerer(layer, link=fake).answer("월세 계좌이체 돼?", link_text="이전: 토스페이 되나요?\n지금: 월세 계좌이체 돼?")
+    assert answer.kind == "judgment"
+    assert fake.calls[0][1].startswith("이전: 토스페이")
+
+
+def test_answer_info_label_with_verified_hit_returns_guidance(layer) -> None:
+    answer, _ = run(layer, "월세 계좌이체 돼?", OntologyLink(action="none", question_type="info"))
+    assert_guidance(answer)
+
+
+def test_answer_judgment_type_lookup_failure_returns_guidance(layer) -> None:
+    answer, _ = run(layer, "이거 돼?", OntologyLink(action="lookup_objects", object_ids=["OBL-NOPE-01"], question_type="judgment"))
+    assert_guidance(answer)

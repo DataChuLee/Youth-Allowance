@@ -1,7 +1,9 @@
 """판정 결과를 답변 문장과 출처로 옮긴다.
 
 결론 문장은 판정(verdict·status)으로 고른 고정 템플릿이다. LLM은 보조 설명만 쓰고,
-보조 설명이 결론과 반대면 버린다(SPEC ⑤). 판정 불가(unclear)면 None을 돌려 기존 RAG로 넘길 수 있게 한다.
+보조 설명이 결론과 반대면 버린다(SPEC ⑤).
+답의 종류(kind): judgment(판정) · lookup(정보 조회) · guidance(확인 불가 안내) · defer_to_rag(정보 질문을 기존 RAG에 맡김).
+compose_answer가 None이면 판정 불가이고, 서비스가 질문 종류에 따라 안내 답 또는 RAG로 보낸다.
 """
 
 from __future__ import annotations
@@ -33,6 +35,19 @@ class OntologyAnswer:
     answer: str
     sources: list[Source] = field(default_factory=list)
     assumed: list[str] = field(default_factory=list)
+    kind: str = "judgment"
+
+
+def _sources(citations: list[dict], action: str) -> list[Source]:
+    return [
+        Source(type="pdf", title=BOOKLET_TITLE, page=int(c["page"]), excerpt=str(c["quote"])[:280],
+               chunk_id=f"ontology:{action}", score=1.0)
+        for c in citations
+    ]
+
+
+def _evidence_lines(citations: list[dict]) -> list[str]:
+    return [f"- 근거({c['page']}쪽): \"{c['quote']}\"" for c in citations]
 
 
 def _citations(layer, result: dict) -> list[dict]:
@@ -169,13 +184,72 @@ def compose_answer(layer, action: str, result: dict, assumed: list[str], payment
     citations = _citations(layer, {"citation_ids": ids})
     if action == "check_eligibility" and not citations:
         citations = _requirement_citations(layer)
-    lines += [f"- 근거({c['page']}쪽): \"{c['quote']}\"" for c in citations]
-    sources = [
-        Source(type="pdf", title=BOOKLET_TITLE, page=int(c["page"]), excerpt=str(c["quote"])[:280],
-               chunk_id=f"ontology:{action}", score=1.0)
-        for c in citations
-    ]
-    return OntologyAnswer(action=action, verdict=verdict, answer="\n".join(lines), sources=sources, assumed=list(assumed))
+    lines += _evidence_lines(citations)
+    return OntologyAnswer(action=action, verdict=verdict, answer="\n".join(lines), sources=_sources(citations, action),
+                          assumed=list(assumed), kind="judgment")
+
+
+LOOKUP_ACTION = "lookup_objects"
+GUIDANCE_ACTION = "guidance"
+
+
+def _format_value(value) -> str:
+    return ", ".join(str(v) for v in value) if isinstance(value, list) else str(value)
+
+
+def compose_lookup_answer(layer, result: dict) -> OntologyAnswer | None:
+    """정보 조회 답: 데이터 값(label_ko가 있는 공개 속성)과 근거만으로 만든다. 보여줄 내용이 없으면 None."""
+    objects = [o for o in result.get("objects") or [] if o.get("fields")]
+    if result.get("status") != "ok" or not objects:
+        return None
+    lines = ["안내책자 기준 안내입니다."]
+    for obj in objects:
+        lines.append(f"- {obj['name']}" + (" (검토 중인 제도로, 확정되지 않았습니다)" if obj.get("planned") else ""))
+        lines += [f"  · {f['label']}: {_format_value(f['value'])}" for f in obj["fields"]]
+    citations = _citations(layer, result)
+    lines += _evidence_lines(citations)
+    return OntologyAnswer(action=LOOKUP_ACTION, verdict="ok", answer="\n".join(lines),
+                          sources=_sources(citations, LOOKUP_ACTION), kind="lookup")
+
+
+def _general_contacts(layer) -> list[tuple[dict, list[str]]]:
+    """사업 전체 문의처(Program을 가리키는 contact_for 링크). 전화번호는 코드가 아니라 데이터에 있다."""
+    contacts = []
+    for program in layer.get_objects("Program"):
+        for link in layer.links_of(program["id"], "contact_for", reverse=True):
+            contacts.append((link["object"], link.get("citation_ids") or []))
+    return contacts
+
+
+def compose_guidance_answer(layer, *, hits=()) -> OntologyAnswer:
+    """안내책자로 확인할 수 없는 질문의 안내 답. 미확인 표현이면 해당 항목과 근거, 마지막에 데이터의 문의처."""
+    lines = ["안내책자 기준으로 확인할 수 없는 질문입니다."]
+    citation_ids: list[str] = []
+    for hit in hits:
+        if hit.verified:
+            continue
+        target = layer.get_object(hit.object_id)
+        if target is None:
+            continue
+        name = (target.get("names") or [target["id"]])[0]
+        lines.append(f"- '{hit.term}'이(가) {name}에 해당하는지는 안내책자만으로 확인할 수 없습니다.")
+        citation_ids += [c["id"] for c in target.get("citations") or []]
+    citations = _citations(layer, {"citation_ids": list(dict.fromkeys(citation_ids))})
+    lines += _evidence_lines(citations)
+    # 문의처는 맨 끝에 둔다. 문의처의 근거(7쪽 문의처 표)는 출처에만 넣는다.
+    contact_citation_ids: list[str] = []
+    for contact, link_citations in _general_contacts(layer):
+        name = (contact.get("names") or [contact["id"]])[0]
+        lines.append(f"- 문의: {name} {contact.get('phone') or ''}".rstrip())
+        contact_citation_ids += link_citations
+    contact_citations = _citations(layer, {"citation_ids": [c for c in dict.fromkeys(contact_citation_ids) if c not in citation_ids]})
+    return OntologyAnswer(action=GUIDANCE_ACTION, verdict="unclear", answer="\n".join(lines),
+                          sources=_sources(citations + contact_citations, GUIDANCE_ACTION), kind="guidance")
+
+
+def defer_to_rag_answer() -> OntologyAnswer:
+    """정보 질문인데 온톨로지 조회로 답하지 못함: 기존 RAG에 맡긴다는 표시(답변 본문 없음)."""
+    return OntologyAnswer(action="defer_to_rag", verdict="unclear", answer="", kind="defer_to_rag")
 
 
 # 긍정 판정(allowed·conditional)에 붙으면 반대 결론으로 보는 표현

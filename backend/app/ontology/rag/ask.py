@@ -2,7 +2,7 @@
 
     cd backend && python -m app.ontology.rag.ask "쿠팡에서 키보드를 사도 되나요?"
 
-OPENAI_API_KEY와 빌드된 ontology.db가 필요하다. 연결·판정이 안 되면 기존 RAG로 넘길 질문이라고 알려준다.
+OPENAI_API_KEY와 빌드된 ontology.db가 필요하다. 답의 종류(판정·조회·안내·RAG에 맡김)를 함께 보여준다.
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ def main(argv: list[str]) -> int:
         print('사용법: python -m app.ontology.rag.ask "질문"')
         return 2
     result = create_answerer().answer(" ".join(argv[1:]))
-    if result is None:
-        print("온톨로지로 판정하지 않는 질문입니다(기존 RAG로 넘길 대상).")
+    if result.kind == "defer_to_rag":
+        print("[정보 질문 → 온톨로지 조회로 못 찾음] 챗봇에서는 기존 RAG(정보 모드)가 답합니다.")
         return 0
-    print(f"[{result.action} → {result.verdict}]")
+    print(f"[{result.kind}: {result.action} → {result.verdict}]")
     print(result.answer)
     return 0
 
