@@ -349,7 +349,7 @@ objects:
   - 청년수당 전용 계좌 개설
   - 계좌 개설
   summary: 신한은행 신한 청년 DREAM 통장(서울시)을 신한 슈퍼SOL 앱으로 개설(영업점 방문 개설 불가). 다른 한도제한계좌는 해지 후 개설
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P11-01
   - CIT-P11-02
@@ -361,6 +361,7 @@ objects:
   - 보유 계좌 확인
   order: 1
   text: 신한 청년 DREAM 통장(서울시)이 있으면 그대로 사용(S20 체크카드는 새로 발급). 다른 한도제한계좌가 있으면 해지
+  review_status: reviewed
   citations:
   - CIT-P11-03
   - CIT-P11-04
@@ -371,6 +372,7 @@ objects:
   order: 2
   text: 신한 슈퍼SOL 앱에서 청년수당 전용 계좌 신규 개설
   channel: app
+  review_status: reviewed
   citations:
   - CIT-P11-02
 - id: PRC-TRANSFERPROOF-01
@@ -378,6 +380,7 @@ objects:
   names:
   - 모바일 이체확인증 발급
   summary: 신한 슈퍼SOL에서 이체결과 조회 후 이체확인증 화면 캡처
+  review_status: reviewed
   citations:
   - CIT-P15-01
 links:

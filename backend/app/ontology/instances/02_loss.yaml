@@ -63,9 +63,9 @@ objects:
   - {id: EVT-LOSSCUTOFF-01, type: ScheduleEvent, names: [1회차 자격상실신고 마감, 4월 21일 신고 마감], start_date: 2026-04-21, note: 이날까지 신고하면 4월분 미지급(미참여 처리), review_status: reviewed, citations: [CIT-P30-01, CIT-P31-01]}
 
   - {id: PRC-LOSSREPORT-01, type: Procedure, names: [자격상실신고 방법], summary: 청년몽땅정보통에서 온라인 상시 제출. 신고 후 취소·수정 불가, review_status: reviewed, citations: [CIT-P09-07, CIT-P09-09, CIT-P33-03]}
-  - {id: STP-LOSSREPORT-01, type: ProcedureStep, names: [로그인], order: 1, text: 청년몽땅정보통 로그인, channel: web, citations: [CIT-P09-07]}
-  - {id: STP-LOSSREPORT-02, type: ProcedureStep, names: [자격상실신고 제출], order: 2, text: "[마이페이지] ▶ [청년수당] ▶ [자격상실신고 제출]", channel: web, citations: [CIT-P09-07]}
-  - {id: STP-LOSSREPORT-03, type: ProcedureStep, names: [사유 선택과 작성], order: 3, text: "자격상실사유 선택(취·창업, 타사업참여, 입대, 진학, 기타) 후 사유 작성. 취업이면 반드시 취·창업 유형", channel: web, citations: [CIT-P09-11, CIT-P09-12]}
+  - {id: STP-LOSSREPORT-01, type: ProcedureStep, names: [로그인], order: 1, text: 청년몽땅정보통 로그인, channel: web, citations: [CIT-P09-07], review_status: reviewed}
+  - {id: STP-LOSSREPORT-02, type: ProcedureStep, names: [자격상실신고 제출], order: 2, text: "[마이페이지] ▶ [청년수당] ▶ [자격상실신고 제출]", channel: web, citations: [CIT-P09-07], review_status: reviewed}
+  - {id: STP-LOSSREPORT-03, type: ProcedureStep, names: [사유 선택과 작성], order: 3, text: "자격상실사유 선택(취·창업, 타사업참여, 입대, 진학, 기타) 후 사유 작성. 취업이면 반드시 취·창업 유형", channel: web, citations: [CIT-P09-11, CIT-P09-12], review_status: reviewed}
 
 links:
   - {type: loses_by, from: PRG-YOUTH-01, to: LOS-EMPLOYMENT-01}

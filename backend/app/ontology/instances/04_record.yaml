@@ -35,20 +35,20 @@ objects:
   - {id: CSQ-RESTORE-01, type: Consequence, names: [불인정 금액 복원], kind: rejected_restore, timing: 보완 마감일 이내, review_status: reviewed, citations: [CIT-P23-04, CIT-P24-06]}
   - {id: CSQ-MONITORSTOP-01, type: Consequence, names: [보완 요청 불응 시 지급 중단], kind: payment_stopped, note: "보완 요청에 불응하면 지급이 중단될 수 있음(확정 아님, 23·24쪽)", review_status: reviewed, citations: [CIT-P23-02, CIT-P24-09]}
 
-  - {id: PRC-RECORD-01, type: Procedure, names: [자기성장기록서 작성 방법], summary: 매월 11일~다음달 10일 청년몽땅정보통에서 작성·제출. 다른 경로 불인정, review_status: draft, citations: [CIT-P20-04, CIT-P20-05, CIT-P20-06]}
-  - {id: STP-RECORD-01, type: ProcedureStep, names: [기록서 메뉴 이동], order: 1, text: "청년몽땅정보통 로그인 ▶ [마이페이지] ▶ [자기성장기록서] ▶ [2026-N회차]", channel: web, citations: [CIT-P20-05]}
-  - {id: STP-RECORD-02, type: ProcedureStep, names: [작성 내용], order: 2, text: "① 소비 금액 ② 활동·지원금 사용 내용 ③ 현재 상태 ④ 단기 근로 여부·근로계약서 ⑤ 현금 사용 내역 ⑥ 현금 사용 증빙서류", channel: web, citations: [CIT-P20-07]}
-  - {id: STP-RECORD-03, type: ProcedureStep, names: [증빙 업로드], order: 3, text: 증빙 파일이 둘 이상이면 zip 하나로 묶어 업로드(비밀번호 금지), channel: web, citations: [CIT-P22-04]}
+  - {id: PRC-RECORD-01, type: Procedure, names: [자기성장기록서 작성 방법], summary: 매월 11일~다음달 10일 청년몽땅정보통에서 작성·제출. 다른 경로 불인정, review_status: reviewed, citations: [CIT-P20-04, CIT-P20-05, CIT-P20-06]}
+  - {id: STP-RECORD-01, type: ProcedureStep, names: [기록서 메뉴 이동], order: 1, text: "청년몽땅정보통 로그인 ▶ [마이페이지] ▶ [자기성장기록서] ▶ [2026-N회차]", channel: web, citations: [CIT-P20-05], review_status: reviewed}
+  - {id: STP-RECORD-02, type: ProcedureStep, names: [작성 내용], order: 2, text: "① 소비 금액 ② 활동·지원금 사용 내용 ③ 현재 상태 ④ 단기 근로 여부·근로계약서 ⑤ 현금 사용 내역 ⑥ 현금 사용 증빙서류", channel: web, citations: [CIT-P20-07], review_status: reviewed}
+  - {id: STP-RECORD-03, type: ProcedureStep, names: [증빙 업로드], order: 3, text: 증빙 파일이 둘 이상이면 zip 하나로 묶어 업로드(비밀번호 금지), channel: web, citations: [CIT-P22-04], review_status: reviewed}
 
-  - {id: PRC-SUPPLEMENT-01, type: Procedure, names: [현금 사용 보완 방법], summary: 모니터링 결과 보완 요청 메시지 수신 후 보완 마감일 이내 완료, review_status: draft, citations: [CIT-P23-02, CIT-P23-03, CIT-P24-07]}
-  - {id: STP-SUPPLEMENT-01, type: ProcedureStep, names: [보완 서류 등록], order: 1, text: "청년몽땅정보통 로그인 ▶ [청년수당] ▶ [회차정보] ▶ [자기성장기록서 및 근로계약서 등록] ▶ [현금 이의신청 파일 등록]", channel: web, citations: [CIT-P23-03]}
-  - {id: STP-SUPPLEMENT-02, type: ProcedureStep, names: [보완 제출 완료], order: 2, text: "[현금 사용 보완 서류 제출 완료]", channel: web, citations: [CIT-P23-03]}
+  - {id: PRC-SUPPLEMENT-01, type: Procedure, names: [현금 사용 보완 방법], summary: 모니터링 결과 보완 요청 메시지 수신 후 보완 마감일 이내 완료, review_status: reviewed, citations: [CIT-P23-02, CIT-P23-03, CIT-P24-07]}
+  - {id: STP-SUPPLEMENT-01, type: ProcedureStep, names: [보완 서류 등록], order: 1, text: "청년몽땅정보통 로그인 ▶ [청년수당] ▶ [회차정보] ▶ [자기성장기록서 및 근로계약서 등록] ▶ [현금 이의신청 파일 등록]", channel: web, citations: [CIT-P23-03], review_status: reviewed}
+  - {id: STP-SUPPLEMENT-02, type: ProcedureStep, names: [보완 제출 완료], order: 2, text: "[현금 사용 보완 서류 제출 완료]", channel: web, citations: [CIT-P23-03], review_status: reviewed}
 
   - {id: PRC-EXTENSION-01, type: Procedure, names: [기록서 제출 기한 연장 신청], summary: 마감 후 2일 이내 콜센터 상담·증빙 제출 → 확인 후 기한 연장과 추가 지급, review_status: reviewed, citations: [CIT-P24-04, CIT-P24-05]}
-  - {id: STP-EXTENSION-01, type: ProcedureStep, names: [콜센터 상담], order: 1, text: 제출 마감 후 2일 이내 청년수당 콜센터(1566-3344) 상담, channel: phone, citations: [CIT-P24-04]}
-  - {id: STP-EXTENSION-02, type: ProcedureStep, names: [증빙 제출], order: 2, text: 인정사유 발생일이 마감일 기준 2주 이내인 수술·입원 확인서 또는 사망확인서 제출, citations: [CIT-P24-05]}
+  - {id: STP-EXTENSION-01, type: ProcedureStep, names: [콜센터 상담], order: 1, text: 제출 마감 후 2일 이내 청년수당 콜센터(1566-3344) 상담, channel: phone, citations: [CIT-P24-04], review_status: reviewed}
+  - {id: STP-EXTENSION-02, type: ProcedureStep, names: [증빙 제출], order: 2, text: 인정사유 발생일이 마감일 기준 2주 이내인 본인 수술·입원 확인서 또는 직계가족·배우자·형제자매 사망확인서 제출, citations: [CIT-P24-05], review_status: reviewed}
 
-  - {id: PRC-RESTORE-01, type: Procedure, names: [지원금 복원 방법], summary: 불인정 금액만큼 개인 계좌에서 청년수당 계좌로 이체하고 그 이체확인증 첨부, review_status: draft, citations: [CIT-P24-06]}
+  - {id: PRC-RESTORE-01, type: Procedure, names: [지원금 복원 방법], summary: 불인정 금액만큼 개인 계좌에서 청년수당 계좌로 이체하고 그 이체확인증 첨부, review_status: reviewed, citations: [CIT-P24-06]}
 
 links:
   - {type: exception_of, from: EXP-EXTENSION-01, to: OBL-RECORD-01, citations: [CIT-P24-01]}
