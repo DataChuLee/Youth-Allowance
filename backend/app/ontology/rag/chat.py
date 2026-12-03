@@ -8,25 +8,21 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Iterator
 
 from app.api.schemas import ChatResponse
 from app.core.errors import IndexMissingError
 from app.graph.state import IntentDecision
 from app.graph.workflow import PreparedChatStream, _augment_question_with_history
-from app.ontology.rag.answer import OntologyAnswer
+from app.ontology.rag.answer import VERDICT_PHRASE, OntologyAnswer
 from app.rag.generation import build_general_answer
 
 ClassifyIntent = Callable[[str], IntentDecision]
 RagChat = Callable[[str, list[dict]], ChatResponse]
 RagStream = Callable[[str, list[dict]], PreparedChatStream]
 
-# 정보 질문을 맡은 RAG 답변에 이런 판정 표현이 있으면 결론을 낸 것으로 보고 안내 답으로 바꾼다.
-# 정보 답변에 흔한 "~할 수 있습니다"는 막지 않고, 쓰기·결제 동사와 붙은 경우만 판정으로 본다.
-RAG_VERDICT_PATTERN = re.compile(
-    r"가능|불가|수\s?없|(사용|쓸|쓰실|구매|구입|결제|살|사실|낼|내실|지출)(하실|할)?\s?수\s?있"
-    r"|안\s?(됩|돼|되)|허용|금지|제한|대상이\s?아닙|인정되지\s?않|해당하지\s?않")
+# 정보 질문을 맡은 RAG 답변에 판정 표현(answer.VERDICT_PHRASE)이 있으면 결론을 낸 것으로 보고 안내 답으로 바꾼다.
+RAG_VERDICT_PATTERN = VERDICT_PHRASE
 
 
 def _general(question: str) -> ChatResponse:

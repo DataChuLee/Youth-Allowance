@@ -296,7 +296,8 @@ def test_chat_empty_lookup_defers_to_rag(layer) -> None:
     ["월세는 계좌이체로 가능합니다.", "간편결제는 불가합니다.", "토스페이는 사용할 수 없습니다.",
      "키보드는 구매 가능해요.", "간편결제로는 사용하실 수 없습니다.", "그 카드로는 결제할 수 없습니다.",
      "월세는 안 됩니다.", "계좌이체도 허용됩니다.", "유흥업종은 제한됩니다.", "청년수당으로 쓸 수 있습니다.",
-     "병원비는 지원 대상이 아닙니다."],
+     "병원비는 지원 대상이 아닙니다.", "청년수당으로 사용하셔도 됩니다.", "그 카드로 쓰셔도 괜찮습니다.",
+     "온라인에서도 이용하실 수 있습니다.", "학원비는 지원됩니다."],
 )
 def test_chat_rag_answer_with_verdict_phrase_is_replaced_by_guidance(layer, rag_answer) -> None:
     answerer, _ = make_answerer(layer, INFO_NONE)
@@ -657,3 +658,61 @@ def test_stream_rag_insufficient_evidence_becomes_guidance(layer) -> None:
     _, text = joined(prepared)
     assert text.splitlines()[0] == GUIDANCE_FIRST_LINE
     assert "1566-3344" in text
+
+
+# ---- 조회 답 결론 가드(사용자 결정 2026-12-03) ----
+
+VERDICT_FAQ = "FAQ-P31Q5-01"  # draft FAQ, 답이 "가능합니다. ..."로 시작하는 판정문
+
+
+def test_chat_judgment_lookup_of_only_verdict_faq_returns_guidance_without_rag(layer) -> None:
+    link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("다른 돈이랑 섞어 써도 돼?", answerer)
+    assert_guidance(response)
+    assert rag.calls == []
+    assert "가능합니다" not in response.answer
+
+
+def test_chat_info_lookup_of_only_draft_verdict_faq_defers_to_rag(layer) -> None:
+    # 판정 신호가 없는 정보 질문: draft 판정문은 보여주지 않고 RAG(결론 가드 있음)가 보완한다.
+    link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("다른 계좌 돈과 합쳐 쓰는 것에 대해 알려줘", answerer)
+    assert len(rag.calls) == 1
+    assert response == rag.response
+
+
+def test_chat_info_lookup_shows_reviewed_procedure_even_with_restriction_words(layer) -> None:
+    # PRC-LOSSREPORT-01은 reviewed이고 "취소·수정 불가"는 절차 조건이다. 정보 질문에는 그대로 보여준다.
+    link = OntologyLink(action="lookup_objects", object_ids=["PRC-LOSSREPORT-01"], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("자격상실신고 방법 알려줘", answerer)
+    assert rag.calls == []
+    assert response.status == "answered_from_pdf"
+    assert response.answer.splitlines()[0] == LOOKUP_FIRST_LINE
+
+
+def test_chat_judgment_lookup_of_reviewed_procedure_with_verdict_returns_guidance(layer) -> None:
+    link = OntologyLink(action="lookup_objects", object_ids=["PRC-LOSSREPORT-01"], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("자격상실신고 취소 가능해?", answerer)
+    assert_guidance(response)
+    assert rag.calls == []
+
+
+def test_chat_lookup_drops_verdict_faq_but_keeps_other_objects(layer) -> None:
+    link = OntologyLink(action="lookup_objects", object_ids=[VERDICT_FAQ, "OBL-RECORD-01"], question_type="info")
+    answerer, _ = make_answerer(layer, link)
+    response, rag, _ = chat("자기성장기록서 알려줘", answerer)
+    assert response.status == "answered_from_pdf"
+    assert rag.calls == []
+    assert response.answer.splitlines()[0] == LOOKUP_FIRST_LINE
+    assert "매월 11일" in response.answer
+    assert "가능합니다" not in response.answer
+    faq = layer.get_object(VERDICT_FAQ)
+    faq_only = {c["id"] for c in faq["citations"]} - {c["id"] for c in layer.get_object("OBL-RECORD-01")["citations"]}
+    shown = {(s.page, s.excerpt) for s in response.sources}
+    for cid in faq_only:
+        citation = layer.get_object(cid)
+        assert (citation.get("page"), citation.get("quote")) not in shown

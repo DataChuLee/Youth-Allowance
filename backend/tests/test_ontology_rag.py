@@ -740,3 +740,36 @@ def test_answer_info_label_with_verified_hit_returns_guidance(layer) -> None:
 def test_answer_judgment_type_lookup_failure_returns_guidance(layer) -> None:
     answer, _ = run(layer, "이거 돼?", OntologyLink(action="lookup_objects", object_ids=["OBL-NOPE-01"], question_type="judgment"))
     assert_guidance(answer)
+
+
+from app.ontology.rag.service import may_defer_to_rag  # noqa: E402
+
+INFO_LINK = OntologyLink(action="none", question_type="info")
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["노트북 쓸 수 있나요?", "월세 괜찮나요?", "헬스장 결제 되냐", "학원비 됨?", "월세 낼 수 있어요?", "월세도 지원해 주나요?"],
+)
+def test_may_defer_blocks_judgment_phrasing(question) -> None:
+    assert may_defer_to_rag(question, INFO_LINK, []) is False
+
+
+@pytest.mark.parametrize("question", ["자기성장기록서 언제 써요?", "계좌 개설 방법 알려줘", "계좌 개설은 어떻게 해요?"])
+def test_may_defer_allows_info_phrasing(question) -> None:
+    assert may_defer_to_rag(question, INFO_LINK, []) is True
+
+
+from app.ontology.rag.answer import VERDICT_PHRASE  # noqa: E402
+
+
+@pytest.mark.parametrize("text", ["카드로 결제한 내역", "한도제한계좌", "입금 계좌정보를 확인할 수 없는 이체확인증",
+                                  "작성 기간이 지나면 수정할 수 없습니다", "앱에서 개설할 수 있습니다"])
+def test_verdict_phrase_ignores_procedural_text(text) -> None:
+    assert VERDICT_PHRASE.search(text) is None
+
+
+@pytest.mark.parametrize("text", ["유흥업종은 제한됩니다", "그 카드로는 결제할 수 없습니다", "간편결제로는 사용하실 수 없습니다",
+                                  "토스페이는 사용할 수 없습니다", "구입 가능하나"])
+def test_verdict_phrase_catches_verdicts(text) -> None:
+    assert VERDICT_PHRASE.search(text) is not None

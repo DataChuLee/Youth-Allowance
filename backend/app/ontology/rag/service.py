@@ -20,6 +20,7 @@ from app.ontology.rag.answer import (
     compose_lookup_answer,
     defer_to_rag_answer,
     guard_explanation,
+    split_lookup_objects,
 )
 from app.ontology.rag.linker import (
     JUDGMENT_ACTIONS,
@@ -73,7 +74,7 @@ class OntologyAnswerer:
         if link.unverified_alias:
             return self.guidance(hits)
         if link.action == LOOKUP_ACTION:
-            return self._lookup(link) or self._fallback(question, link, hits)
+            return self._lookup(question, link, hits) or self._fallback(question, link, hits)
         if link.action in JUDGMENT_ACTIONS:
             return self._judge(question, link, hits) or self.guidance(hits)
         return self._fallback(question, link, hits)  # action none
@@ -91,15 +92,23 @@ class OntologyAnswerer:
             return OntologyAnswer(action="guidance", verdict="unclear", answer="안내책자 기준으로 확인할 수 없는 질문입니다.",
                                   kind="guidance")
 
-    def _lookup(self, link: OntologyLink) -> OntologyAnswer | None:
-        """온톨로지 조회. 못 찾으면 None(호출한 쪽이 RAG에 맡길지 안내 답을 줄지 정한다)."""
+    def _lookup(self, question: str, link: OntologyLink, hits) -> OntologyAnswer | None:
+        """온톨로지 조회. 못 찾으면 None(호출한 쪽 _fallback이 RAG에 맡길지 안내 답을 줄지 정한다).
+
+        질문에 판정 신호가 있으면(strict) reviewed 객체의 판정 표현도 빼고, 모두 빠지면 RAG로 보내지 않고 안내 답이다.
+        판정 신호가 없는 정보 질문은 draft 판정문만 빼고, 모두 빠지면 _fallback(RAG 보완, 결론 가드 있음)으로 간다.
+        """
         if not link.object_ids:
             return None
         try:
             result = self.layer.run_action(LOOKUP_ACTION, {"object_ids": link.object_ids}, actor="agent")["result"]
         except AppError:
             return None  # LLM이 없는 ID·조회 대상이 아닌 타입을 냈다
-        return compose_lookup_answer(self.layer, result)
+        strict = not may_defer_to_rag(question, link, hits)
+        shown, dropped = split_lookup_objects(result, strict=strict)
+        if dropped and not shown and strict:
+            return self.guidance(hits)
+        return compose_lookup_answer(self.layer, result, strict=strict)
 
     def _judge(self, question: str, link: OntologyLink, hits) -> OntologyAnswer | None:
         """판정 질문. 판정하지 못하면 None(호출한 쪽이 안내 답으로 바꾼다)."""
@@ -148,7 +157,9 @@ class OntologyAnswerer:
 
 
 # 판정 질문에 흔한 표현. LLM이 정보 질문으로 표시해도 이런 표현이 있으면 RAG로 보내지 않는다(안전장치).
-JUDGMENT_PHRASE = re.compile(r"가능|되나요|될까요|되는지|돼\s*\?|돼요\s*\?|사도|써도|내도|해도|할\s?수\s?있|살\s?수\s?있|받을\s?수\s?있")
+JUDGMENT_PHRASE = re.compile(
+    r"가능|되나요|될까요|되는지|돼\s*\?|돼요\s*\?|사도|써도|내도|해도|할\s?수\s?있|살\s?수\s?있|받을\s?수\s?있"
+    r"|쓸\s?수\s?있|낼\s?수\s?있|괜찮|되냐|됨\s*\?|지원(해|되)")
 
 
 def may_defer_to_rag(question: str, link: OntologyLink, hits) -> bool:

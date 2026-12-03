@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from app.api.schemas import Source
+from app.ontology.handlers.common import citation_ids_of
 
 BOOKLET_TITLE = "청년수당 참여자 안내책자"
 VERDICT_SENTENCES = {
@@ -197,15 +198,50 @@ def _format_value(value) -> str:
     return ", ".join(str(v) for v in value) if isinstance(value, list) else str(value)
 
 
-def compose_lookup_answer(layer, result: dict) -> OntologyAnswer | None:
-    """정보 조회 답: 데이터 값(label_ko가 있는 공개 속성)과 근거만으로 만든다. 보여줄 내용이 없으면 None."""
-    objects = [o for o in result.get("objects") or [] if o.get("fields")]
-    if result.get("status") != "ok" or not objects:
+# 판정 결론 표현. RAG 답 가드(chat.py)와 조회 답 가드가 같은 기준을 쓴다.
+# 절차·서류 문장("결제한 내역", "확인할 수 없는", "~할 수 있습니다")은 막지 않고, 쓰기·결제 동사와 붙은 경우만 판정으로 본다.
+_SPEND_VERB = r"(사용|쓸|쓰실|구매|구입|결제|살|사실|낼|내실|지출)(하실|할)?\s?수\s?"
+VERDICT_PHRASE = re.compile(
+    r"가능|불가|" + _SPEND_VERB + r"(있|없)"
+    r"|안\s?(됩|돼|되)|허용|금지|(?<!결)제한(됩|되|된)|대상이\s?아닙|인정되지\s?않|해당하지\s?않"
+    r"|(해|셔|써|사|내)도\s?(됩|돼|괜찮)|이용(하실|할)?\s?수\s?있|지원됩니다")
+
+
+def _has_verdict(obj: dict) -> bool:
+    return any(VERDICT_PHRASE.search(_format_value(f["value"])) for f in obj.get("fields") or [])
+
+
+def split_lookup_objects(result: dict, *, strict: bool) -> tuple[list[dict], list[dict]]:
+    """조회 객체를 (보여줄 것, 판정 표현 때문에 뺀 것)으로 나눈다. 필드 없는 객체는 둘 다 아니다.
+
+    값 가드(사용자 결정 2026-12-03): 검토 전(draft) 객체의 판정문은 판정 핸들러를 거치지 않은 결론이라 항상 뺀다.
+    reviewed 객체의 "불가" 등은 절차 조건이라 정보 질문에는 보여주고, 판정 신호가 있는 질문(strict)에서만 뺀다.
+    """
+    if result.get("status") != "ok":
+        return [], []
+    shown, dropped = [], []
+    for obj in result.get("objects") or []:
+        if not obj.get("fields"):
+            continue
+        guarded = strict or obj.get("review_status") != "reviewed"
+        (dropped if guarded and _has_verdict(obj) else shown).append(obj)
+    return shown, dropped
+
+
+def compose_lookup_answer(layer, result: dict, *, strict: bool = False) -> OntologyAnswer | None:
+    """정보 조회 답: 데이터 값(label_ko가 있는 공개 속성)과 근거만으로 만든다. 보여줄 내용이 없으면 None.
+
+    값 가드로 뺀 객체(split_lookup_objects)는 이름·값·근거 모두 싣지 않는다.
+    """
+    objects, dropped = split_lookup_objects(result, strict=strict)
+    if not objects:
         return None
     lines = ["안내책자 기준 안내입니다."]
     for obj in objects:
         lines.append(f"- {obj['name']}" + (" (검토 중인 제도로, 확정되지 않았습니다)" if obj.get("planned") else ""))
         lines += [f"  · {f['label']}: {_format_value(f['value'])}" for f in obj["fields"]]
+    if dropped:  # 뺀 객체의 근거는 싣지 않는다
+        result = {"citation_ids": citation_ids_of(*(layer.get_object(o["id"]) for o in objects))}
     citations = _citations(layer, result)
     lines += _evidence_lines(citations)
     return OntologyAnswer(action=LOOKUP_ACTION, verdict="ok", answer="\n".join(lines),
