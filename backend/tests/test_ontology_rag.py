@@ -764,12 +764,13 @@ from app.ontology.rag.answer import VERDICT_PHRASE  # noqa: E402
 
 
 @pytest.mark.parametrize("text", ["카드로 결제한 내역", "한도제한계좌", "입금 계좌정보를 확인할 수 없는 이체확인증",
-                                  "작성 기간이 지나면 수정할 수 없습니다", "앱에서 개설할 수 있습니다"])
+                                  "작성 기간이 지나면 수정할 수 없습니다", "앱에서 개설할 수 있습니다", "기록이 반영되지 않습니다"])
 def test_verdict_phrase_ignores_procedural_text(text) -> None:
     assert VERDICT_PHRASE.search(text) is None
 
 
 @pytest.mark.parametrize("text", ["유흥업종은 제한됩니다", "그 카드로는 결제할 수 없습니다", "간편결제로는 사용하실 수 없습니다",
-                                  "토스페이는 사용할 수 없습니다", "구입 가능하나"])
+                                  "토스페이는 사용할 수 없습니다", "구입 가능하나", "유흥주점은 제한 업종입니다",
+                                  "제한업종에서는 결제되지 않습니다", "결제가 되지 않습니다", "사용이 되지 않습니다"])
 def test_verdict_phrase_catches_verdicts(text) -> None:
     assert VERDICT_PHRASE.search(text) is not None
