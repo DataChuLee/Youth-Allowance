@@ -44,6 +44,10 @@ objects:
   type: Citation
   page: 28
   quote: 3. 서울시 일자리센터 취업상담
+- id: CIT-P28-04
+  type: Citation
+  page: 28
+  quote: 이용대상 서울시 거주 39세 이하 취업희망자 (첫 상담 시 신분증 지참)
 - id: CIT-P28-02
   type: Citation
   page: 28
@@ -300,7 +304,7 @@ objects:
   period_text: 2026. 5. ~ 10. 매월
   channel: 서울광역청년센터 홈페이지(www.smyc.kr), 카카오톡 정보퐁퐁
   description: 자기 강화(나의 발견·직무 탐색·직무 구체화·구직·창업 활동), 연결 확장, 사회참여 과정
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P26-01
   - CIT-P26-02
@@ -311,6 +315,7 @@ objects:
   - 서울청년정책페스타(가제)
   period_text: 2026.7.7.(화) ~ 7.8.(수), 동대문디자인플라자(DDP) 아트홀 1관
   description: 현직자 멘토링, 직무 특강, 청년정책 상담, 공연 및 이벤트
+  review_status: reviewed
   citations:
   - CIT-P27-01
 - id: SVC-JOBCENTER-01
@@ -319,9 +324,11 @@ objects:
   - 서울시 일자리센터 취업상담
   - 청년 취업상담
   channel: 대표전화 1551-1929, job.seoul.go.kr
-  description: 1:1 전문 상담, 자기소개서·면접 컨설팅, AI 역량검사, 진로설계·직무멘토링, 취업교육
+  description: '1:1 전문 상담, 자기소개서·면접 컨설팅, AI 역량검사, 진로설계·직무멘토링, 취업교육. 이용대상: 서울시 거주 39세 이하 취업희망자(첫 상담 시 신분증 지참)'
+  review_status: reviewed
   citations:
   - CIT-P28-01
+  - CIT-P28-04
 - id: BEN-REWARD-01
   type: Benefit
   names:
@@ -341,6 +348,7 @@ objects:
   - 서울청년정책페스타
   start_date: '2026-07-07'
   end_date: '2026-07-08'
+  review_status: reviewed
   citations:
   - CIT-P27-01
 - id: PRC-ACCOUNT-01

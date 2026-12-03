@@ -4,7 +4,7 @@
 ## NOW
 - [x] ② DB: `schema.yaml`(메타데이터), SQLAlchemy 메타 테이블, 메타 → 인스턴스 테이블 DDL, 적재 검증(허용값·필수값·ID 규칙·링크 대상·from/to 타입), 원자적 재빌드, 감사 DB 분리
 - [x] ② 인스턴스: `instances/01~06_*.yaml` 작성(`review_status: draft`, rules 검토분과 질문 7 재검토 6종은 `reviewed`)
-- [ ] 사람 검토: `review_status: draft` 인스턴스(증빙서류·절차·FAQ·지원 서비스 등)를 검토해 `reviewed`로 바꾼다
+- [x] 사람 검토: `review_status: draft` 인스턴스(증빙서류·절차·FAQ·지원 서비스 등)를 검토해 `reviewed`로 바꾼다
   - 2026-12-03 판정 영향 7건 reviewed(검토: 사용자, Claude가 책자 7·8·12·13·18·23·24·28쪽 이미지와 대조): SEL-PRIORITY-01·SEL-LOWINCOME-01·BEN-REWARD-01·CSQ-RESTORE-01·CSQ-MONITORSTOP-01(note "중단될 수 있음", 24쪽 근거 CIT-P24-09 추가)·SPD-MEDICAL-01·ACT-OVERBALANCE-01. 판정 변화: 의료비(결제수단 없음·카드) unclear→allowed, 잔액 초과 이체(없음·카드·계좌이체) unclear→conditional, 잔액 초과 이체 + 보전 unclear→prohibited(reviewer 지적으로 계좌 행위 × 결제수단 payment_rule 추가, 18쪽). 남은 73건은 모두 판정 핸들러가 읽지 않는 안내 정보다. 다음 검토부터 6개 액션 전체 before/after 비교.
   - 2026-12-03 FAQ 21건 reviewed(검토: 사용자, Claude가 책자 30~33쪽 이미지와 대조): 맞는 15건 그대로, 5건은 책자 문장에 맞게 답 수정(P30Q1 4월분 지급·환수 불가, P31Q3 의자, P31Q7 미진행 시 문장, P32Q2 책자에 없는 괄호 삭제, P33Q1 구제 불가·하루 이탈 시 중단), 빠져 있던 31쪽 Q2(개명 시 은행·청년몽땅 개인정보 불일치)를 FAQ-P31Q2-01·CIT-P31Q2-01로 추가. 판정 6개 액션 1,538건 before/after 동일. draft 판정문 경로 테스트는 FAQ만 draft로 되돌린 변형 DB로 유지
   - 2026-12-03 문의처 19곳 reviewed(검토: 사용자, Claude가 책자 26·28·34쪽 이미지와 대조, 34쪽 표는 고해상도로 재확인): 서울광역청년센터·서울시 일자리센터·서울청년센터 17곳의 전화·주소·가까운 역 모두 일치. 일자리센터 주소·운영 시간은 28쪽 문장대로 고침(내친구 서울 서울갤러리 '청년활력소', 월-금 오전 9시-오후 6시(토·일·공휴일 휴무))
@@ -12,7 +12,8 @@
   - 2026-12-03 절차 5·절차 단계 12 reviewed(검토: 사용자, Claude가 책자 9·11·15·20·22·23·24쪽 이미지와 대조): 16건 그대로, STP-EXTENSION-02 증빙을 24쪽대로 "본인 수술·입원 확인서 또는 직계가족·배우자·형제자매 사망확인서"로 고침. 판정 1,538건 before/after 동일
   - 절차 리뷰(✅ 승인) 💡 반영(사용자 결정): PRC-RECORD-01 요약에 "작성 마감일이 공휴일이면 1일씩 지연"(CIT-P20-03) 추가
   - 2026-12-03 증빙 9건 reviewed(검토: 사용자, Claude가 책자 13·14·16·17쪽 이미지와 대조): 7건 그대로, DOC-BILL-01 인정 서류를 14쪽대로 전기·수도·가스별로 나눔(수도는 카카오톡 아님, CIT-P14-13·14 추가), DOC-LOAN-01에 16쪽 상품명 조건('학자금' / '주택'·'전세' 명시, CIT-P16-02·03 추가). 판정 1,538건 verdict·근거 동일, evidence[].review_status만 draft→reviewed(10건). draft 증빙 표시는 변형 DB 테스트로 유지
-  - 남은 draft 8건: 일정 5·지원 서비스 3
+  - 2026-12-03 일정 5·지원 서비스 3 reviewed(검토: 사용자, Claude가 책자 2·3·5·26·27·28쪽 이미지와 대조): 7건 그대로(사후 설문조사는 책자 "26년 10월 진행"을 10/1~10/31로 저장), SVC-JOBCENTER-01에 28쪽 이용대상(서울시 거주 39세 이하 취업희망자, 첫 상담 시 신분증 지참, CIT-P28-04) 추가
+  - 사람 검토 완료: draft 0건(2026-12-03)
 - [ ] 로컬에서 OCR 인용 대조 테스트 실행(`test_real_data_citation_quotes_appear_on_cited_booklet_page`), 불일치 인용 수정
 
 ## 다음

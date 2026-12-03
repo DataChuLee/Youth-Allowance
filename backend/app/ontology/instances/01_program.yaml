@@ -208,11 +208,11 @@ objects:
   - {id: CSQ-WITHDRAW-01, type: Consequence, names: [탈퇴·계좌 해지 시 참여 중단], kind: payment_stopped, timing: 별도 안내 없음, review_status: reviewed, citations: [CIT-P08-04]}
 
   # ---- 일정 (2·3·8쪽) ----
-  - {id: EVT-PRESELECT-01, type: ScheduleEvent, names: [예비 선정자 발표], start_date: 2026-04-02, citations: [CIT-P02-01]}
-  - {id: EVT-APPEAL-01, type: ScheduleEvent, names: [이의제기 신청기간], start_date: 2026-04-03, end_date: 2026-04-05, citations: [CIT-P02-02]}
+  - {id: EVT-PRESELECT-01, type: ScheduleEvent, names: [예비 선정자 발표], start_date: 2026-04-02, review_status: reviewed, citations: [CIT-P02-01]}
+  - {id: EVT-APPEAL-01, type: ScheduleEvent, names: [이의제기 신청기간], start_date: 2026-04-03, end_date: 2026-04-05, review_status: reviewed, citations: [CIT-P02-02]}
   - {id: EVT-MANDATORY-01, type: ScheduleEvent, names: [필수 이행 기간], start_date: 2026-04-08, end_date: 2026-04-17, review_status: reviewed, citations: [CIT-P08-06]}
-  - {id: EVT-YOUTHDAY-01, type: ScheduleEvent, names: [청년의 날], start_date: 2026-09-19, citations: [CIT-P03-01]}
-  - {id: EVT-SURVEY-01, type: ScheduleEvent, names: [사후 설문조사], start_date: 2026-10-01, end_date: 2026-10-31, citations: [CIT-P03-02, CIT-P05-04]}
+  - {id: EVT-YOUTHDAY-01, type: ScheduleEvent, names: [청년의 날], start_date: 2026-09-19, review_status: reviewed, citations: [CIT-P03-01]}
+  - {id: EVT-SURVEY-01, type: ScheduleEvent, names: [사후 설문조사], start_date: 2026-10-01, end_date: 2026-10-31, review_status: reviewed, citations: [CIT-P03-02, CIT-P05-04]}
 
 links:
   - {type: has_requirement, from: PRG-YOUTH-01, to: REQ-AGE-01}
