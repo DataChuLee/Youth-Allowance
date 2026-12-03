@@ -221,6 +221,14 @@ objects:
   type: Citation
   page: 14
   quote: 전기 종이/이메일/모바일(문자)/카카오톡 청구서
+- id: CIT-P14-13
+  type: Citation
+  page: 14
+  quote: 수도 종이/이메일/모바일(문자)/모바일앱 청구서 등
+- id: CIT-P14-14
+  type: Citation
+  page: 14
+  quote: 가스 종이/이메일/모바일(문자)/카카오톡 청구서, 가스앱 청구 요금 조회 결과 등
 - id: CIT-P14-07
   type: Citation
   page: 14
@@ -249,6 +257,14 @@ objects:
   type: Citation
   page: 16
   quote: '인정 서류 : 한국장학재단 발급 ''부채확인서'', ''금융거래확인서'''
+- id: CIT-P16-02
+  type: Citation
+  page: 16
+  quote: 대출 상품명에 ‘학자금’이 명시되어 있고 계약자명, 대출기간이 확인 가능한 서류
+- id: CIT-P16-03
+  type: Citation
+  page: 16
+  quote: 대출 상품명에 ‘주택’ 또는 ‘전세’ 등이 명시되어 있고 계약자명, 대출기간 등이 확인 가능한 서류
 - id: CIT-P17-01
   type: Citation
   page: 17
@@ -312,7 +328,7 @@ objects:
   - 월세 또는 관리비 납입할 계좌번호
   - (월세 지출 시) 월세액
   - (관리비 지출 시) 관리비
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P14-01
   - CIT-P14-02
@@ -326,7 +342,7 @@ objects:
   - 출금액
   - 입금 계좌 정보(은행, 계좌번호, 예금주 모두 표기)
   validity_rule: 입금 계좌정보를 확인할 수 없는 이체확인증은 불인정
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P14-03
   - CIT-P17-01
@@ -337,7 +353,7 @@ objects:
   required_fields:
   - 전체 발급
   validity_rule: 청년수당 공고일(2026. 3. 4.) 이후 발급분에 한해 인정. 임대차계약서상 계약자가 가족 또는 동거인인 경우 추가 제출 필수
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P14-04
   - CIT-P13-01
@@ -352,11 +368,13 @@ objects:
   - 기간
   - 요금(청구금액)
   - 내역
-  validity_rule: 전기·수도·가스는 종이/이메일/모바일(문자)/카카오톡 청구서 등 인정
-  review_status: draft
+  validity_rule: '전기: 종이/이메일/모바일(문자)/카카오톡 청구서, 한전 ON 청구요금 상세, 정부24 전기요금 납부내역 등. 수도: 종이/이메일/모바일(문자)/모바일앱 청구서 등. 가스: 종이/이메일/모바일(문자)/카카오톡 청구서, 가스앱 청구 요금 조회 결과 등'
+  review_status: reviewed
   citations:
   - CIT-P14-05
   - CIT-P14-06
+  - CIT-P14-13
+  - CIT-P14-14
 - id: DOC-TELBILL-01
   type: EvidenceDocument
   names:
@@ -368,7 +386,7 @@ objects:
   - 이용 요금
   - 결제대행요금(사용불가)
   validity_rule: 결제대행요금은 지원금으로 사용할 수 없음(복원 대상)
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P14-07
   - CIT-P17-02
@@ -384,12 +402,14 @@ objects:
   - 대출과목
   - 대출 기간(만기일)
   - 대출 금액
-  validity_rule: 주거 관련 대출·학자금대출 이외의 대출은 불인정. 본인 명의가 아닌 대출은 불인정. 학자금대출은 한국장학재단 부채확인서·금융거래확인서 인정
-  review_status: draft
+  validity_rule: '주거 관련 대출·학자금대출 이외의 대출은 불인정. 본인 명의가 아닌 대출은 불인정. 학자금대출은 한국장학재단 부채확인서·금융거래확인서 인정. 대출 상품명에 학자금대출은 ''학자금'', 주거 관련 대출은 ''주택'' 또는 ''전세''가 명시되어 있고 계약자명·대출기간을 확인할 수 있어야 함'
+  review_status: reviewed
   citations:
   - CIT-P14-08
   - CIT-P14-09
   - CIT-P16-01
+  - CIT-P16-02
+  - CIT-P16-03
 - id: DOC-EXAMTICKET-01
   type: EvidenceDocument
   names:
@@ -401,7 +421,7 @@ objects:
   - 시험 일시
   - 주관기관 직인
   - 시험참가 요금
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P14-10
 - id: DOC-RECEIPT-01
@@ -412,7 +432,7 @@ objects:
   required_fields:
   - 개인이 보유한 카드로 결제한 내역
   - 실 지출 금액(원화)
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P13-02
 - id: DOC-NHIS-01
@@ -425,7 +445,7 @@ objects:
   - 납부 대상 월
   - 납부할 금액
   validity_rule: 국민건강보험이 아닌 다른 보험은 불인정
-  review_status: draft
+  review_status: reviewed
   citations:
   - CIT-P14-11
   - CIT-P14-12

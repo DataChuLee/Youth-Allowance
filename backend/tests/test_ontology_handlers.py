@@ -836,3 +836,13 @@ def test_evaluate_spending_overseas_ai_reimbursement_exception_unchanged(layer) 
     assert targets
     for target_id in targets:
         assert spending(layer, target_id, "PAY-REIMBURSE-01")["verdict"] in {"allowed", "conditional"}
+
+
+def test_evaluate_spending_draft_evidence_keeps_verdict_and_marks_draft(tmp_path) -> None:
+    # 증빙서류는 판정 근거가 아니라 안내 정보: draft여도 판정은 그대로, evidence[].review_status로만 표시한다.
+    variant = build_variant(tmp_path, draft_ids={"DOC-LEASE-01"})
+    result = spending(variant, "SPD-RENT-01", "PAY-TRANSFER-01")
+    assert result["verdict"] == "conditional"
+    evidence = {e["id"]: e for e in result["evidence"]}
+    assert evidence["DOC-LEASE-01"]["review_status"] == "draft"
+    assert evidence["DOC-TRANSFER-01"]["review_status"] == "reviewed"

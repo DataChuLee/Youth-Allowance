@@ -35,7 +35,7 @@ objects:
   - {id: CSQ-RESTORE-01, type: Consequence, names: [불인정 금액 복원], kind: rejected_restore, timing: 보완 마감일 이내, review_status: reviewed, citations: [CIT-P23-04, CIT-P24-06]}
   - {id: CSQ-MONITORSTOP-01, type: Consequence, names: [보완 요청 불응 시 지급 중단], kind: payment_stopped, note: "보완 요청에 불응하면 지급이 중단될 수 있음(확정 아님, 23·24쪽)", review_status: reviewed, citations: [CIT-P23-02, CIT-P24-09]}
 
-  - {id: PRC-RECORD-01, type: Procedure, names: [자기성장기록서 작성 방법], summary: 매월 11일~다음달 10일 청년몽땅정보통에서 작성·제출. 다른 경로 불인정, review_status: reviewed, citations: [CIT-P20-04, CIT-P20-05, CIT-P20-06]}
+  - {id: PRC-RECORD-01, type: Procedure, names: [자기성장기록서 작성 방법], summary: 매월 11일~다음달 10일 청년몽땅정보통에서 작성·제출(작성 마감일이 공휴일이면 1일씩 지연). 다른 경로 불인정, review_status: reviewed, citations: [CIT-P20-03, CIT-P20-04, CIT-P20-05, CIT-P20-06]}
   - {id: STP-RECORD-01, type: ProcedureStep, names: [기록서 메뉴 이동], order: 1, text: "청년몽땅정보통 로그인 ▶ [마이페이지] ▶ [자기성장기록서] ▶ [2026-N회차]", channel: web, citations: [CIT-P20-05], review_status: reviewed}
   - {id: STP-RECORD-02, type: ProcedureStep, names: [작성 내용], order: 2, text: "① 소비 금액 ② 활동·지원금 사용 내용 ③ 현재 상태 ④ 단기 근로 여부·근로계약서 ⑤ 현금 사용 내역 ⑥ 현금 사용 증빙서류", channel: web, citations: [CIT-P20-07], review_status: reviewed}
   - {id: STP-RECORD-03, type: ProcedureStep, names: [증빙 업로드], order: 3, text: 증빙 파일이 둘 이상이면 zip 하나로 묶어 업로드(비밀번호 금지), channel: web, citations: [CIT-P22-04], review_status: reviewed}
