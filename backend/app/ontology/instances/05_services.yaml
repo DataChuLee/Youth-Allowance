@@ -108,6 +108,7 @@ objects:
   email: youth2026@smyc.kr
   address: 서울 용산구 원효로97길 15, 2층
   nearest_station: 남영역
+  review_status: reviewed
   citations:
   - CIT-P26-03
   - CIT-P34-01
@@ -116,8 +117,9 @@ objects:
   names:
   - 서울시 일자리센터
   phone: 1551-1929
-  address: 서울시청 지하 1층 청년활력소
-  hours: 평일 9~18시
+  address: "서울시청 지하 1층 내친구 서울 서울갤러리 '청년활력소'"
+  hours: 월-금 오전 9시-오후 6시(토·일·공휴일 휴무)
+  review_status: reviewed
   citations:
   - CIT-P28-01
 - id: ORG-CENTERGANGDONG-01
@@ -126,6 +128,7 @@ objects:
   - 서울청년센터 강동
   address: 서울 강동구 올림픽로 610, 2층
   nearest_station: 천호역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-441-9380
@@ -135,6 +138,7 @@ objects:
   - 서울청년센터 강북
   address: 서울 강북구 노해로23길 123
   nearest_station: 4·19민주묘지역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-908-8230
@@ -144,6 +148,7 @@ objects:
   - 서울청년센터 강서
   address: 서울 강서구 강서로 231, 2층
   nearest_station: 우장산역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-2600-5280
@@ -153,6 +158,7 @@ objects:
   - 서울청년센터 관악
   address: 서울 관악구 신림로 99, 1~2층
   nearest_station: 서울대벤처타운역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-878-0823
@@ -162,6 +168,7 @@ objects:
   - 서울청년센터 광진
   address: 서울 광진구 능동로 245, 2~3층
   nearest_station: 군자역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-3409-3890
@@ -171,6 +178,7 @@ objects:
   - 서울청년센터 금천
   address: 가산 - 서울 금천구 가산디지털1로 120, 1~2층 / 독산 - 서울 금천구 시흥대로 138길 10-11
   nearest_station: 가산디지털단지역 / 독산역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-861-0597 / 02-868-0597
@@ -180,6 +188,7 @@ objects:
   - 서울청년센터 노원
   address: 서울 노원구 동일로 1405, 9층
   nearest_station: 노원역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-937-5550
@@ -189,6 +198,7 @@ objects:
   - 서울청년센터 도봉
   address: 서울 도봉구 마들로11길 75
   nearest_station: 창동역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-3297-3741
@@ -198,6 +208,7 @@ objects:
   - 서울청년센터 동대문
   address: 서울 동대문구 회기로 165
   nearest_station: 회기역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   note: '책자 표기: 2026년 이전 예정'
@@ -207,6 +218,7 @@ objects:
   - 서울청년센터 마포
   address: 서울 마포구 월드컵로1길 14, 1층
   nearest_station: 합정역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-336-3690
@@ -216,6 +228,7 @@ objects:
   - 서울청년센터 서초
   address: 서울 서초구 남부순환로 2567, 2층
   nearest_station: 양재역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-6235-3330
@@ -225,6 +238,7 @@ objects:
   - 서울청년센터 성동
   address: 서울 성동구 마조로 66, 2층 210호
   nearest_station: 마장역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-2294-6487
@@ -234,6 +248,7 @@ objects:
   - 서울청년센터 성북
   address: 서울 성북구 종암로5길 7
   nearest_station: 고려대역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-921-5330
@@ -243,6 +258,7 @@ objects:
   - 서울청년센터 양천
   address: 서울 양천구 오목로 359, 1층
   nearest_station: 오목교역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-2062-8826
@@ -252,6 +268,7 @@ objects:
   - 서울청년센터 영등포
   address: 서울 영등포구 당산로 83, 2층
   nearest_station: 영등포구청역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-2069-0246
@@ -261,6 +278,7 @@ objects:
   - 서울청년센터 은평
   address: 서울 은평구 통일로67길 9, A동 2층
   nearest_station: 불광역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   phone: 02-351-3711
@@ -270,6 +288,7 @@ objects:
   - 서울청년센터 중구
   address: 서울 중구 서소문동 122, 8층
   nearest_station: 시청역
+  review_status: reviewed
   citations:
   - CIT-P34-01
   note: '책자 표기: 2026년 개소 예정'
