@@ -12,10 +12,13 @@
 
 청년수당 참여자는 카드 사용처, 증빙, 자격상실, 참여 중단 등 여러 안내 사항을 PDF 안내책자에서 직접 찾아야 합니다. 이 프로젝트는 PDF 안내책자를 검색 가능한 지식 기반으로 만들고, 사용자가 자연어로 질문하면 관련 근거를 찾아 답변하는 RAG 챗봇입니다.
 
+판정 질문(사용 가능 여부·자격·자격 상실·취업성공금·지급 회차)은 **온톨로지**로 답합니다. 안내책자의 정책 규칙을 메타데이터·인스턴스 데이터(SQLite)로 만들고, 판정 핸들러가 결론을 내며, 답변은 결론 템플릿과 쪽수·원문 인용으로 보여줍니다. 정보 질문은 온톨로지 조회를 먼저 하고, 못 찾으면 아래 PDF RAG가 보완합니다(질문 종류별 담당, 상세는 `backend/app/ontology/SPEC.md`).
+
 단순히 LLM에게 질문을 넘기는 방식이 아니라, 안내책자에서 검색된 근거가 충분할 때만 답변을 생성합니다. PDF에서 확인되지 않은 질문은 일반 지식으로 추측하지 않고 `insufficient_pdf_evidence` 상태와 `needs_external_search=true`를 반환하도록 설계했습니다.
 
 ## 주요 기능
 
+- 온톨로지 기반 판정·조회(범용 API `/api/v1/ontology/*`, 감사 기록) 및 질문 종류별 챗봇 라우팅
 - 안내책자 OCR 결과(Upstage) 기반 시맨틱 청킹 및 FAISS 벡터 인덱싱
 - 사용자 질문에 대한 PDF 기반 질의응답
 - 답변별 출처 페이지, 청크 ID, 관련 문단 excerpt 표시
@@ -32,6 +35,7 @@
 | Frontend | Next.js, React, TypeScript, Vitest |
 | Backend | FastAPI, Python, Pydantic |
 | RAG | LangChain, LangGraph |
+| Ontology | SQLite + SQLAlchemy Core (메타데이터·인스턴스 테이블) |
 | Vector Store | FAISS + BM25 (RRF) |
 | LLM | OpenAI Chat Model, OpenAI Embeddings |
 | Observability | LangSmith optional tracing |
@@ -43,7 +47,9 @@
 flowchart LR
     User[사용자] --> Frontend[Next.js Frontend]
     Frontend -->|POST /api/v1/chat/stream| Backend[FastAPI Backend]
-    Backend --> Graph[LangGraph Workflow]
+    Backend --> Router[Chat Router]
+    Router -->|판정·조회| Ontology[(Ontology Layer, SQLite)]
+    Router -->|정보 질문 보완| Graph[LangGraph Workflow]
     Graph --> Retriever[PDF Retriever]
     Retriever --> Search[(FAISS + BM25 RRF)]
     Graph --> Evidence[Evidence Assessment]
@@ -53,6 +59,8 @@ flowchart LR
 ```
 
 ## RAG 처리 흐름
+
+아래는 정보 질문을 RAG가 보완할 때의 흐름입니다. 판정 질문은 RAG로 가지 않고, 온톨로지가 판정하지 못하면 안내 답(확인할 수 없음 + 문의처)을 줍니다.
 
 1. 사용자가 프론트엔드에서 질문을 입력합니다.
 2. 프론트엔드는 기본적으로 `POST /api/v1/chat/stream`으로 질문, 탭 단위 `thread_id`, 최근 대화 최대 4개를 전달합니다.
@@ -89,9 +97,13 @@ RAG 챗봇에서 가장 중요한 문제는 근거 없는 답변 생성입니다
 
 ```json
 {
-  "status": "ok"
+  "status": "ok",
+  "dependencies": {"faiss_index": "ok", "redis_cache": "unavailable", "ontology_db": "ok"},
+  "config": {"chat_model": "...", "embedding_model": "...", "retrieval_top_k": 5}
 }
 ```
+
+전체 `status`는 `ontology_db` 기준(`ok`·`degraded`)입니다.
 
 ### `POST /api/v1/chat`
 
@@ -161,6 +173,7 @@ backend/
     core/
     graph/
     indexing/
+    ontology/   # schema.yaml, instances/, handlers/, rag/
     rag/
   tests/
 frontend/
@@ -199,8 +212,15 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
 .\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m app.ontology.build_db
 .\.venv\Scripts\python.exe -m app.indexing.index_pdf
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+`app.ontology.build_db`는 `app/ontology/schema.yaml`과 `instances/*.yaml`을 검증해 `backend/ontology.db`를 만듭니다(경로는 `ONTOLOGY_DB_PATH`·`ONTOLOGY_AUDIT_DB_PATH`로 바꿀 수 있음). 실제 LLM으로 온톨로지 답변만 확인하려면 다음을 실행합니다(OpenAI API 키 필요).
+
+```powershell
+.\.venv\Scripts\python.exe -m app.ontology.rag.ask "쿠팡에서 키보드를 사도 되나요?"
 ```
 
 ### 3. 프론트엔드 실행
@@ -230,6 +250,7 @@ UI 변경 PR에 수정 전후 화면을 첨부할 때 사용합니다. 저장소
 
 ## 검증 항목
 
+- 온톨로지 DB 빌드가 오류 0건으로 끝나는지 확인
 - `/health`가 정상 응답을 반환하는지 확인
 - 인덱싱 후 `backend/faiss_rag_final/`에 `index.faiss`, `index.pkl`, `manifest.json`이 생성되는지 확인
 - `/chat`이 `answer`, `sources`, `status`, `needs_external_search`를 반환하는지 확인
@@ -241,7 +262,8 @@ UI 변경 PR에 수정 전후 화면을 첨부할 때 사용합니다. 저장소
 ## 문서
 
 - `docs/PRD.md`: 제품 요구사항과 MVP 범위
-- `docs/architecture.md`: 시스템 구조, RAG 흐름, API 계약
+- `docs/architecture.md`: 시스템 구조, 질문 종류별 라우팅, RAG 흐름, API 계약
+- `backend/app/ontology/SPEC.md`·`CLAUDE.md`: 온톨로지 설계·판정 절차·인수조건, 모듈 구성
 - `DESIGN.md`: UI 및 구현 설계 메모
 - `docs/QA_EVIDENCE.md`: 화면 증거 촬영·첨부 도구 사용법
 
