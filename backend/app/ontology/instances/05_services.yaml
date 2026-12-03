@@ -211,7 +211,7 @@ objects:
   review_status: reviewed
   citations:
   - CIT-P34-01
-  note: '책자 표기: 2026년 이전 예정'
+  remark: 2026년 이전 예정
 - id: ORG-CENTERMAPO-01
   type: Contact
   names:
@@ -291,7 +291,7 @@ objects:
   review_status: reviewed
   citations:
   - CIT-P34-01
-  note: '책자 표기: 2026년 개소 예정'
+  remark: 2026년 개소 예정
 - id: SVC-GROWTH-01
   type: SupportService
   names:

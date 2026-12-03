@@ -41,7 +41,7 @@
 | ProcedureStep | `STP` | 절차의 단계 | 같음 | order, text, channel(앱·웹·전화·방문·이메일) |
 | ScheduleEvent | `EVT` | 연간 일정(예비 선정, 이의제기, 필수 이행 기간, 상실 신고 마감, 설문, 페스타) | 2·3·8·30·31 | start_date, end_date |
 | SupportService | `SVC` | 성장지원 프로그램, 페스타, 일자리센터, 청년센터 | 26·27·28·34 | period_text, channel |
-| Contact | `ORG` | 문의처·기관(콜센터, 은행, 청년센터 17곳) | 7·11·26·28·34 | phone, email, address, hours |
+| Contact | `ORG` | 문의처·기관(콜센터, 은행, 청년센터 17곳) | 7·11·26·28·34 | remark(안내: 개소·이전 예정 등), phone, email, address, hours, nearest_station |
 | Faq | `FAQ` | 자주 하는 질문 | 4·29~33 | question, answer |
 | Citation | `CIT` | 책자 근거 | 전체 | page, quote |
 
@@ -355,3 +355,4 @@
 | ⑤를 "질문 종류별 담당"으로 변경: 판정은 온톨로지만(실패하면 안내 답), 정보는 온톨로지 조회 → 기존 RAG(결론 가드), 스위치 없음. 조회 액션 `lookup_objects`와 속성 `label_ko` 추가, 안내 답의 문의처는 데이터 링크(Program ← contact_for) | 판정 질문이 다시 RAG로 가서 틀리는 것을 구조적으로 막고, 서술형 정보 질문의 범위는 유지하기 위해. RAG 제거는 ⑥ 평가 뒤 결정(사용자 결정 2026-12-02) |
 | 조회 답 결론 가드: draft 객체의 판정문은 항상, reviewed 객체는 판정 신호가 있는 질문에서만 뺀다. 모두 빠지면 판정 신호 있음 → 안내 답, 없음 → RAG 보완. 판정 표현 기준을 RAG 가드와 하나로(`answer.VERDICT_PHRASE`), 질문·답 판정 표현 보강 | draft FAQ 등 판정 핸들러를 거치지 않은 판정문이 조회 답으로 나가는 것을 막기 위해(사용자 결정 2026-12-03) |
 | `payment_rule`을 AccountAction에서도 쓴다(판정 3단계에서 결제수단 규칙 먼저) | 사람 검토(2026-12-03)로 잔액 초과 이체를 reviewed로 바꾸자 "보전으로 잔액 초과 이체"가 conditional이 됐다. 18쪽은 해외 AI 구독료 외 보전 불가. 해외 AI 예외는 지출 항목 쪽 규칙이라 충돌하지 않는다(사용자 결정 2026-12-03) |
+| Contact에 공개 속성 `remark`(label_ko 안내)를 추가하고 중구·동대문 센터의 "2026년 개소·이전 예정"을 note에서 옮김 | 사람 검토로 문의처가 reviewed가 되자 아직 열지 않은 센터 주소가 확정처럼 조회 답에 나갔다. 공통 note는 다른 타입의 내부 메모도 담아 공개하지 않는다(사용자 결정 2026-12-03) |

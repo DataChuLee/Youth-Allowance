@@ -140,6 +140,7 @@ def _prop(layer: OntologyLayer, type_name: str, prop_name: str) -> dict:
         ("Procedure", "summary", "요약"),
         ("Faq", "answer", "답변"),
         ("Contact", "phone", "전화"),
+        ("Contact", "remark", "안내"),
     ],
 )
 def test_list_types_with_label_ko_property_exposes_label(layer, type_name, prop_name, label) -> None:
@@ -575,3 +576,17 @@ def test_answer_draft_category_unclear_never_defers_to_rag(medical_draft_layer) 
     answer, _ = run(medical_draft_layer, "병원비도 돼?", OntologyLink(action="evaluate_spending", target_id="SPD-MEDICAL-01"))
     assert answer.kind == "guidance"
     assert lines(answer)[0] == GUIDANCE_FIRST_LINE
+
+
+@pytest.mark.parametrize(("object_id", "remark"), [("ORG-CENTERJUNGGU-01", "2026년 개소 예정"), ("ORG-CENTERDDM-01", "2026년 이전 예정")])
+def test_lookup_contact_shows_booklet_remark_first(layer, object_id, remark) -> None:
+    # 책자 34쪽: 아직 열지 않았거나 옮길 센터는 주소를 확정처럼 보이지 않게 안내를 먼저 보여준다.
+    result = layer.run_action("lookup_objects", {"object_ids": [object_id]})["result"]
+    fields = result["objects"][0]["fields"]
+    assert fields[0] == {"label": "안내", "value": remark}
+
+
+def test_lookup_does_not_expose_internal_note(layer) -> None:
+    # 공통 note는 내부 메모라 조회 답에 나오지 않는다(예: BEN-REWARD-01 "판정에 쓰지 않는다").
+    result = layer.run_action("lookup_objects", {"object_ids": ["BEN-REWARD-01"]})["result"]
+    assert all(f["label"] != "메모" and "판정에 쓰지" not in str(f["value"]) for f in result["objects"][0]["fields"])

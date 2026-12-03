@@ -210,6 +210,7 @@ object_types:
     table: obj_contact
     label_ko: 문의처·기관
     properties:
+      - {name: remark, datatype: string, label_ko: 안내}  # 책자의 개소·이전 예정 같은 공개 안내(공통 note는 내부 메모라 답에 안 보임)
       - {name: phone, datatype: string, label_ko: 전화}
       - {name: email, datatype: string, label_ko: 이메일}
       - {name: address, datatype: text, label_ko: 주소}
