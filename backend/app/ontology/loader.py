@@ -120,7 +120,7 @@ def _write_db(path: Path, schema: Schema, objects: list[dict], links: list[dict]
                 {
                     "object_type": t.name, "name": p.name, "datatype": p.datatype, "required": p.required,
                     "allowed_json": json.dumps(list(p.allowed), ensure_ascii=False) if p.allowed is not None else None,
-                    "min_value": p.min, "max_value": p.max, "public": p.public,
+                    "min_value": p.min, "max_value": p.max, "public": p.public, "label_ko": p.label_ko,
                 }
                 for t in schema.object_types for p in object_property_defs(schema, t).values()
             ])

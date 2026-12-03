@@ -92,8 +92,8 @@ object_types:
     table: obj_benefit
     label_ko: 지원금·성공금
     properties:
-      - {name: amount, datatype: int, min: 0}
-      - {name: unit, datatype: string}
+      - {name: amount, datatype: int, min: 0, label_ko: 금액}
+      - {name: unit, datatype: string, label_ko: 단위}
       - {name: ratio, datatype: float, min: 0, max: 1}
       - {name: cutoff_day, datatype: int, min: 1, max: 31}
       - {name: full_if_remaining, datatype: int, min: 0}
@@ -106,10 +106,10 @@ object_types:
     label_ko: 지급 회차
     properties:
       - {name: round_no, datatype: int, required: true, min: 1, max: 6}
-      - {name: pay_date, datatype: date, required: true}
-      - {name: report_start, datatype: date, required: true}
-      - {name: report_end, datatype: date, required: true}
-      - {name: monitoring_start, datatype: date}
+      - {name: pay_date, datatype: date, required: true, label_ko: 지급일}
+      - {name: report_start, datatype: date, required: true, label_ko: 자기성장기록서 작성 시작}
+      - {name: report_end, datatype: date, required: true, label_ko: 자기성장기록서 작성 마감}
+      - {name: monitoring_start, datatype: date, label_ko: 모니터링 시작}
       - {name: participation_end, datatype: date}
 
   - name: Obligation
@@ -118,8 +118,8 @@ object_types:
     label_ko: 참여자 의무
     properties:
       - {name: stage, datatype: enum, required: true, allowed: [pre_selection, participation]}
-      - {name: frequency, datatype: string}
-      - {name: deadline_text, datatype: text}
+      - {name: frequency, datatype: string, label_ko: 주기}
+      - {name: deadline_text, datatype: text, label_ko: 기한}
 
   - name: Consequence
     prefix: CSQ
@@ -168,8 +168,8 @@ object_types:
     table: obj_evidence_document
     label_ko: 증빙서류
     properties:
-      - {name: required_fields, datatype: list}
-      - {name: validity_rule, datatype: text}
+      - {name: required_fields, datatype: list, label_ko: 필수 기재 항목}
+      - {name: validity_rule, datatype: text, label_ko: 인정 기준}
       - {name: rejected_examples, datatype: list}
 
   - name: Procedure
@@ -177,7 +177,7 @@ object_types:
     table: obj_procedure
     label_ko: 절차
     properties:
-      - {name: summary, datatype: text}
+      - {name: summary, datatype: text, label_ko: 요약}
 
   - name: ProcedureStep
     prefix: STP
@@ -193,28 +193,28 @@ object_types:
     table: obj_schedule_event
     label_ko: 일정
     properties:
-      - {name: start_date, datatype: date, required: true}
-      - {name: end_date, datatype: date}
+      - {name: start_date, datatype: date, required: true, label_ko: 시작일}
+      - {name: end_date, datatype: date, label_ko: 종료일}
 
   - name: SupportService
     prefix: SVC
     table: obj_support_service
     label_ko: 지원 서비스
     properties:
-      - {name: period_text, datatype: text}
-      - {name: channel, datatype: text}
-      - {name: description, datatype: text}
+      - {name: period_text, datatype: text, label_ko: 기간}
+      - {name: channel, datatype: text, label_ko: 참여 방법}
+      - {name: description, datatype: text, label_ko: 내용}
 
   - name: Contact
     prefix: ORG
     table: obj_contact
     label_ko: 문의처·기관
     properties:
-      - {name: phone, datatype: string}
-      - {name: email, datatype: string}
-      - {name: address, datatype: text}
-      - {name: hours, datatype: string}
-      - {name: nearest_station, datatype: string}
+      - {name: phone, datatype: string, label_ko: 전화}
+      - {name: email, datatype: string, label_ko: 이메일}
+      - {name: address, datatype: text, label_ko: 주소}
+      - {name: hours, datatype: string, label_ko: 운영 시간}
+      - {name: nearest_station, datatype: string, label_ko: 가까운 역}
 
   - name: Faq
     prefix: FAQ
@@ -222,7 +222,7 @@ object_types:
     label_ko: 자주 하는 질문
     properties:
       - {name: question, datatype: text, required: true}
-      - {name: answer, datatype: text, required: true}
+      - {name: answer, datatype: text, required: true, label_ko: 답변}
 
   - name: Citation
     prefix: CIT
@@ -323,3 +323,9 @@ action_types:
     description: 예외 사슬 설명
     input_schema:
       object_id: {datatype: string, required: true}
+  - name: lookup_objects
+    handler_key: lookup
+    description: 정보 질문 조회(기간·방법·연락처 등). label_ko가 있는 공개 속성과 근거만 돌려준다
+    input_schema:
+      # target_types: 조회 답을 줄 수 있는 객체 타입. 판정 대상(지출 항목·요건 등)은 판정 액션이 맡는다.
+      object_ids: {datatype: list, required: true, target_types: [Obligation, Procedure, Faq, ScheduleEvent, PaymentRound, Contact, SupportService, EvidenceDocument, Benefit]}

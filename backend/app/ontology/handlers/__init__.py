@@ -3,6 +3,7 @@
 from app.ontology.handlers.bonus import calc_employment_bonus
 from app.ontology.handlers.eligibility import check_eligibility
 from app.ontology.handlers.exceptions import explain_exceptions
+from app.ontology.handlers.lookup import lookup_objects
 from app.ontology.handlers.loss import check_loss
 from app.ontology.handlers.rounds import find_round
 from app.ontology.handlers.spending import evaluate_spending
@@ -14,4 +15,5 @@ HANDLERS = {
     "bonus": calc_employment_bonus,
     "round": find_round,
     "exceptions": explain_exceptions,
+    "lookup": lookup_objects,
 }

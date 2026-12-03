@@ -101,7 +101,7 @@ def audit_rows(audit_path: Path) -> list[dict]:
 def test_handlers_registry_with_schema_handler_keys_covers_all_actions() -> None:
     keys = {a["handler_key"] for a in yaml.safe_load(SCHEMA_PATH.read_text(encoding="utf-8"))["action_types"]}
 
-    assert set(HANDLERS) == keys == {"eligibility", "spending", "loss", "bonus", "round", "exceptions"}
+    assert set(HANDLERS) == keys == {"eligibility", "spending", "loss", "bonus", "round", "exceptions", "lookup"}
     assert all(callable(h) for h in HANDLERS.values())
 
 

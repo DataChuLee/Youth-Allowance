@@ -401,6 +401,13 @@ links:
     topic: 카드 발급
 - type: contact_for
   from: ORG-CALLCENTER-01
+  to: PRG-YOUTH-01
+  props:
+    topic: 기타 문의
+  citations:
+  - CIT-P07-21
+- type: contact_for
+  from: ORG-CALLCENTER-01
   to: OBL-RECORD-01
   props:
     topic: 자기성장기록서

@@ -42,10 +42,12 @@ class _Property:
     min: float | None
     max: float | None
     public: bool = True
+    label_ko: str | None = None
 
     def describe(self) -> dict:
         return {"name": self.name, "datatype": self.datatype, "required": self.required,
-                "allowed": self.allowed, "min": self.min, "max": self.max, "public": self.public}
+                "allowed": self.allowed, "min": self.min, "max": self.max, "public": self.public,
+                "label_ko": self.label_ko}
 
 
 @dataclass(frozen=True)
@@ -118,6 +120,7 @@ class OntologyLayer:
                 allowed=json.loads(row["allowed_json"]) if row["allowed_json"] else None,
                 min=row["min_value"], max=row["max_value"],
                 public=bool(row["public"]) if "public" in row.keys() else True,
+                label_ko=row["label_ko"] if "label_ko" in row.keys() else None,
             )
         object_types = {
             row["name"]: _ObjectType(row["name"], row["prefix"], row["table_name"], row["label_ko"], properties.get(row["name"], {}))

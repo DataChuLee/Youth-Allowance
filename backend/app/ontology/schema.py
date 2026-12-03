@@ -38,6 +38,8 @@ class PropertyDef:
     max: float | None = None
     # false면 API 응답에 넣지 않는다(예: Citation.quote 원문 인용). 핸들러는 레이어로 읽을 수 있다.
     public: bool = True
+    # 조회 답에 보여줄 표시 이름. 없으면 조회 답에 나오지 않는다(무엇을 보여줄지는 메타데이터가 정한다).
+    label_ko: str | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +111,7 @@ def _property(raw: dict[str, Any], owner: str) -> PropertyDef:
         min=raw.get("min"),
         max=raw.get("max"),
         public=bool(raw.get("public", True)),
+        label_ko=raw.get("label_ko"),
     )
 
 

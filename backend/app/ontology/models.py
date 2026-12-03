@@ -45,6 +45,7 @@ def meta_tables(metadata: MetaData) -> dict[str, Table]:
             Column("min_value", Float),
             Column("max_value", Float),
             Column("public", Boolean, nullable=False, default=True),
+            Column("label_ko", String),
         ),
         "meta_link_type": Table(
             "meta_link_type", metadata,
