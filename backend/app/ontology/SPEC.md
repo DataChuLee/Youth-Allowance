@@ -198,14 +198,20 @@
 - `review_status=reviewed` 인스턴스만 판정에 쓴다.
 - 판정 계산은 순수 함수로 두고 단위 테스트한다.
 
-### ⑤ RAG 연결
-- `ONTOLOGY_ENABLED`(기본 false)가 켜지면 `classify_intent` 뒤에 `resolve_ontology` 노드를 탄다.
-  - 질문을 객체·액션에 연결한다. 별칭 정확 일치를 먼저 보고, 다음에 LLM이 메타데이터 ID 목록 안에서 고른다.
-  - 그다음 핸들러로 판정한다.
-- 판정이 `unclear`이거나, 연결된 객체가 없거나, `unverified_aliases`에 걸리면 기존 RAG 경로로 넘긴다.
-- 답변 LLM은 판정을 바꾸지 않고 문장으로만 쓴다. `sources`에는 Citation 쪽수를 넣는다.
-- `RULES_ENABLED`와 함께 켜면 ontology가 우선한다. ontology가 unclear로 넘기면 rules를 거치지 않고 바로 RAG로 간다.
-- 응답 `status`: verdict가 prohibited면 `blocked_by_policy`, 그 밖의 판정 답변은 `answered_from_pdf`다(rules 경로와 같음).
+### ⑤ RAG 연결 (질문 종류별 담당, 사용자 결정 2026-12-02)
+- 챗봇(`/chat`·`/chat/stream`)은 질문 종류마다 담당을 정한다. 스위치(`ONTOLOGY_ENABLED`·`RULES_ENABLED`)는 쓰지 않는다.
+
+| 질문 종류 | 담당 | 실패하면 |
+|---|---|---|
+| 판정(가능 여부·자격·상실·성공금·회차·예외) | 온톨로지 판정 액션만 | **안내 답**(안내책자로 확인할 수 없음 + 데이터의 문의처). RAG로 보내지 않는다 |
+| 정보(내용·기간·방법·연락처) | 온톨로지 조회(`lookup_objects`) | 기존 RAG(정보 모드, rules 분기 끔). RAG 답변이 가능/불가 결론을 내거나 `blocked_by_policy`면 안내 답으로 바꾼다 |
+| 인사·일반 대화 | 기존 의도 분류 + 일반 답변 | — |
+
+- 연결: 이름·별칭 일치(띄어쓰기 무시)를 먼저 보고, 다음에 LLM이 메타데이터 ID 목록 안에서 액션·입력·질문 종류를 고른다. `unverified_aliases`에 걸리면 판정 질문으로 보고 안내 답을 준다. 연결 LLM이 실패하면 안내 답이다.
+- 조회 답은 `label_ko`가 있는 공개 속성의 값과 근거로만 만든다(무엇을 보여줄지는 메타데이터가 정한다).
+- 기존 RAG·rules 코드는 저장소에 남긴다(⑥ 비교 평가의 기준선). RAG를 서비스에서 뺄지는 ⑥ 평가 뒤에 정한다.
+- 답변 LLM은 판정을 바꾸지 않고 보조 설명만 쓴다. 불가 판정에는 보조 설명을 붙이지 않는다.
+- 응답 `status`: 판정 prohibited → `blocked_by_policy`, 판정·조회 → `answered_from_pdf`, 안내 답 → `insufficient_pdf_evidence`(`needs_external_search=true`), RAG는 기존 status.
 - 결론 문장은 verdict로 만든 템플릿 문장이다. LLM은 보조 설명만 쓴다. 보조 설명이 verdict와 반대 결론을 담으면 템플릿 문장만 쓴다. rules가 결정성 때문에 템플릿으로 바꾼 이력이 있어(rules/TODO.md), LLM이 결론을 쓰게 하면 "결론 바뀜 ≤ rules" 합격선을 넘을 위험이 있다.
 - `/api/v1/chat`과 `/api/v1/chat/stream`(token·done 이벤트, `intent`)의 요청·응답 계약(`question`, `answer`, `sources`, `status`, `needs_external_search`)은 바꾸지 않는다.
 
@@ -280,12 +286,17 @@
 - [ ] 핸들러 예외로 status=error가 남을 때 `error`에 입력값이 들어가지 않는다.
 - [ ] 감사기록에 남는 enum 입력은 객체 ID(category·payment)와 check_loss event뿐이다. 날짜와 프로필 enum(income_band 등)은 남기지 않는다.
 
-**RAG 연결**
-- [ ] `ONTOLOGY_ENABLED=false`이면 기존 그래프와 노드 구성이 같다.
-- [ ] 연결된 판정이 unclear이면 기존 RAG 경로로 넘어간다.
+**RAG 연결 (질문 종류별 담당)**
+- [ ] 판정 질문은 어떤 실패 경로(미확인 표현, 결제수단 불일치·누락, unclear, 없는 ID, 판정 오류, 연결 실패)에서도 RAG를 호출하지 않고 안내 답이다.
+- [ ] "토스페이로 월세 내도 돼?"는 안내 답이고, 간편결제 근거(12쪽)와 데이터의 문의처가 있다.
+- [ ] "자기성장기록서 언제 써요?"는 조회 답이고, "매월 11일 ~ 다음달 10일"과 근거가 있다. `label_ko`가 없는 속성은 나오지 않는다.
+- [ ] 정보 질문인데 조회로 못 찾으면 기존 RAG 답을 그대로 쓰고, RAG 답변에 판정 표현이 있거나 `blocked_by_policy`·`insufficient_pdf_evidence`면 안내 답으로 바꾼다. PDF 인덱스가 없거나 RAG 스트림이 도중에 실패해도 안내 답이다.
+- [ ] RAG에 맡기는 것은 LLM이 정보 질문으로 표시했고, 질문에 판정 대상(지출 항목·결제수단·제한 업종·계좌 행위)의 확정 이름도 판정 표현(가능·되나요·사도 등)도 없을 때뿐이다. 하나라도 있으면 안내 답이다. 별칭·판정 표현 검사는 지금 질문만 보고, 연결 LLM에는 대화 기록을 붙인 문장을 준다.
+- [ ] 의도 분류가 실패하면 정책 질문으로 보고 계속한다. 보조 설명 LLM이 실패하면 템플릿 결론만 준다.
+- [ ] 인사는 일반 답변이고 온톨로지·RAG를 부르지 않는다.
 - [ ] 가짜 LLM이 verdict와 반대 결론을 써도 응답의 결론 문장은 verdict 템플릿과 같다.
-- [ ] verdict가 prohibited면 `status=blocked_by_policy`다.
-- [ ] `RULES_ENABLED`와 `ONTOLOGY_ENABLED`가 모두 켜져 있고 ontology가 unclear면 rules 노드를 거치지 않고 RAG로 간다.
+- [ ] verdict가 prohibited면 `status=blocked_by_policy`, 안내 답은 `insufficient_pdf_evidence`와 `needs_external_search=true`다.
+- [ ] `/health`의 전체 상태는 `ontology_db` 기준이다.
 
 ## 범위 밖
 - 범용 UI(메타데이터로 그리는 표·입력 화면), 온톨로지 관리 화면
@@ -340,4 +351,5 @@
 | 근거에 원문 인용 포함(사용자 결정 2026-12-02). 메타데이터 `public` 플래그로 비공개 속성 지정 | RAG는 근거를 보여주는 것이 보통이고 `/chat`도 원문 발췌를 이미 준다 |
 | Exclusion·Exception에 `triggers`(입력 연결 "필드=값") 추가. 재학생 제외 triggers에 방통대 재학 포함(예외로 풀림) | ④ 핸들러가 객체 ID를 코드에 쓰지 않고 입력과 제외·예외를 연결하기 위해(계획의 하드코딩 경계, 2026-12-02 승인) |
 | `find_round` 출력에 `status`(ok·unclear) 추가. 쓴 회차가 draft면 unclear | 판정에 쓴 데이터가 draft면 unclear라는 규칙(SPEC 질문 2)을 회차 조회에도 맞추기 위해(④ 리뷰) |
+| ⑤를 "질문 종류별 담당"으로 변경: 판정은 온톨로지만(실패하면 안내 답), 정보는 온톨로지 조회 → 기존 RAG(결론 가드), 스위치 없음. 조회 액션 `lookup_objects`와 속성 `label_ko` 추가, 안내 답의 문의처는 데이터 링크(Program ← contact_for) | 판정 질문이 다시 RAG로 가서 틀리는 것을 구조적으로 막고, 서술형 정보 질문의 범위는 유지하기 위해. RAG 제거는 ⑥ 평가 뒤 결정(사용자 결정 2026-12-02) |
 

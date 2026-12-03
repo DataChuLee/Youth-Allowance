@@ -13,7 +13,7 @@
 ## 모듈 (② 구현됨)
 | 파일 | 역할 |
 |---|---|
-| `schema.yaml` | 메타데이터 원본(객체 23·링크 22·액션 6) |
+| `schema.yaml` | 메타데이터 원본(객체 23·링크 22·액션 7) |
 | `instances/*.yaml` | 인스턴스 원본(쪽 묶음별, 파일 이름순으로 읽음) |
 | `schema.py` | `load_schema()` → `Schema` 데이터클래스 |
 | `validate.py` | `validate_instances()`(순수 함수, errors·warnings), `link_id()`(결정적 링크 ID) |
@@ -24,12 +24,12 @@
 | `errors.py` | 404 not_found · 422 invalid · 503 unavailable · 500 handler_error · 501 not_implemented |
 | `layer.py` | `OntologyLayer`: ontology.db의 meta_* 테이블을 읽어 `list_types`·`get_objects`(필터·follow·depth)·`run_action`(검증→핸들러→감사). 핸들러용 `get_object`·`links_of` |
 | `api.py` | 범용 주소 3개 + `get_layer()`(Depends, 핸들러 레지스트리 `default_handlers()`) |
-| `rag/` | ⑤-1~3: `linker.py`(alias_hits·build_catalog·OntologyLink·to_action_payload), `answer.py`(compose_answer·guard_explanation), `service.py`(OntologyAnswerer·create_answerer), `ask.py`(로컬 CLI) |
-| `handlers/` | ④ 판정 핸들러 6개(eligibility·spending·loss·bonus·rounds·exceptions) + `common.py`(best_verdict·triggers_match·citation_ids_of). `HANDLERS`는 handler_key → 함수 |
+| `rag/` | ⑤: `linker.py`(alias_hits·build_catalog·OntologyLink(question_type·object_ids)·to_action_payload), `answer.py`(compose_answer·compose_lookup_answer·compose_guidance_answer·guard_explanation, OntologyAnswer.kind), `service.py`(OntologyAnswerer: 판정·조회·안내·defer_to_rag), `chat.py`(run_ontology_chat·prepare_ontology_chat_stream: /chat 라우팅), `ask.py`(로컬 CLI) |
+| `handlers/` | ④ 판정 핸들러 6개(eligibility·spending·loss·bonus·rounds·exceptions) + 조회 `lookup.py` + `common.py`(best_verdict·triggers_match·citation_ids_of). `HANDLERS`는 handler_key → 함수 |
 
 ## 의존성 / 연관 모듈
 - 의존: `app.core.config`(DB 경로), SQLAlchemy, PyYAML
-- 사용됨: `app.api.routes`(③), `app.graph.workflow`(⑤)
+- 사용됨: `app.api.routes`(③ 범용 API, ⑤ `/chat`·`/chat/stream`·legacy `/chat`이 `rag/chat.py`를 부름). 정보 질문의 RAG 보완에 `app.graph.workflow`(rules 끈 정보 모드)를 쓴다
 
 ## 기술 결정 사항
 - 원본은 YAML(`schema.yaml`, `instances/*.yaml`), DB는 재빌드되는 파생물. 감사 DB는 별도 파일이라 재빌드해도 남는다
@@ -41,7 +41,10 @@
 - 핸들러는 객체 ID를 코드에 쓰지 않는다(테스트로 검사). 객체는 속성(kind·event·kind=card 등)과 링크로 찾고, 입력↔제외·예외 연결은 데이터의 `triggers`("필드=값", list 입력은 포함 여부)로 한다. 코드에 있는 것은 판정 절차(SPEC ④의 단계 순서)와 요건 kind↔입력 대응표뿐이다
 - 판정 근거 객체(요건·제외·예외·지출 항목·혜택·회차)가 draft면 unclear이고, allowed는 쓴 데이터가 모두 reviewed일 때만 나온다. 계좌 행위는 결제수단과 무관하지만 결제수단을 주면 일괄 금지(blanket_verdict)를 먼저 적용한다. planned 혜택은 판정에 쓰지 않는다. 증빙서류는 판정 근거가 아니라 안내 정보라 draft여도 판정은 그대로 두고 `evidence[].review_status`로 표시한다
 - 핸들러가 던진 OntologyInvalidError·NotFound는 422·404 그대로 응답하고 감사는 rejected
-- RAG: 결론 문장은 verdict 템플릿, LLM은 연결(ID 목록 안에서 고르기)과 보조 설명만. 보조 설명이 결론과 반대면 버림. 질문에 없는 자격 입력은 통과값(나이는 데이터의 하한)으로 채우고 allowed면 conditional로 낮춰 "말씀하지 않은 요건"을 적는다. 확정할 수 없는 표현이 확정 이름으로 따로 잡히지 않으면 판정하지 않는다. 결제수단: 질문의 확정 결제수단과 LLM 칸이 다르면 판정하지 않고, LLM이 비우면 질문의 결제수단으로 채운다. 결제수단을 말했는데 고르지 못하면 판정하지 않는다. 결제수단 없이 판정하면 "어느 결제수단 기준"인지 적는다. 별칭 비교는 띄어쓰기를 무시한다. 불가 판정에는 보조 설명을 붙이지 않는다. 판정 단계의 오류(AppError)는 모두 None
+- RAG: 결론 문장은 verdict 템플릿, LLM은 연결(ID 목록 안에서 고르기)과 보조 설명만. 보조 설명이 결론과 반대면 버림. 질문에 없는 자격 입력은 통과값(나이는 데이터의 하한)으로 채우고 allowed면 conditional로 낮춰 "말씀하지 않은 요건"을 적는다. 확정할 수 없는 표현이 확정 이름으로 따로 잡히지 않으면 판정하지 않는다. 결제수단: 질문의 확정 결제수단과 LLM 칸이 다르면 판정하지 않고, LLM이 비우면 질문의 결제수단으로 채운다. 결제수단을 말했는데 고르지 못하면 판정하지 않는다. 결제수단 없이 판정하면 "어느 결제수단 기준"인지 적는다. 별칭 비교는 띄어쓰기를 무시한다. 불가 판정에는 보조 설명을 붙이지 않는다
+- 챗봇 = 질문 종류별 담당(사용자 결정 2026-12-02): 판정 질문은 온톨로지만 답하고 실패하면 안내 답(guidance, RAG로 안 보냄). 정보 질문은 `lookup_objects` 조회 → 못 찾으면 defer_to_rag로 기존 RAG(정보 모드)가 답하되, RAG 답변에 판정 표현이 있거나 blocked_by_policy·insufficient_pdf_evidence면 안내 답으로 바꾼다. defer는 `may_defer_to_rag`(정보 표시 + 판정 대상 확정 이름 없음 + 판정 표현 없음, 지금 질문 기준)일 때만. 연결 LLM 실패는 안내 답, 의도 분류 실패는 정책 질문으로 계속, 보조 설명 실패는 템플릿만. RAG 스트림은 결론 가드 때문에 다 받은 뒤 줄 단위로 보낸다(도중 오류는 안내 답). 인사는 기존 일반 답변
+- 조회 답은 속성 메타데이터 `label_ko`가 있는 공개 속성만 보여준다. 조회 대상 타입은 액션 input_schema의 `target_types`. 안내 답의 문의처는 Program을 가리키는 contact_for 링크(데이터)에서 찾고 맨 끝에 둔다
+- `/health` 전체 상태는 ontology_db 기준(FAISS·Redis는 표시만)
 - 쪽 번호는 안내책자 인쇄 쪽 = PDF 쪽(1~35)
 - 객체의 `citations`는 `cited_by` 링크로도 저장한다
 - `03_spending.yaml`은 rules/spending.yaml(사람 검토)에서 변환했다. 이후 바뀐 판정은 건강보험료 계좌이체 conditional뿐이다

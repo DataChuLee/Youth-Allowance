@@ -15,7 +15,7 @@
 - [x] ③ 범용 API 3개(`/api/v1/ontology/types|objects/{type}|actions/{action}`) + `OntologyLayer`, /health `ontology_db`. 액션 핸들러는 아직 없어 501
 - [ ] ④ 판정 핸들러 6개(check_eligibility, evaluate_spending, check_loss, calc_employment_bonus, find_round, explain_exceptions)
 - [x] ⑤-1~3 질문 연결 → 판정 → 답변 작성(`rag/`): 이름·별칭 일치 + LLM 구조화 출력(ID 목록 안), run_action(actor=agent), 결론 템플릿 + 보조 설명(반대 결론이면 버림), 판정 불가·연결 실패는 None. 로컬 확인 명령 `python -m app.ontology.rag.ask "질문"`
-- [ ] ⑤-4 /chat 그래프 연결(None이면 기존 RAG로), ⑤-5 `ONTOLOGY_ENABLED` 스위치 — 사용자 결정으로 이번 범위 밖
+- [ ] ⑤-4 /chat 연결 — 질문 종류별 담당으로 진행 중(사용자 결정 2026-12-02): 판정 질문은 온톨로지만(실패하면 안내 답, RAG로 안 보냄), 정보 질문은 온톨로지 조회(`lookup_objects`, `label_ko`) → 못 찾으면 기존 RAG(정보 모드, 결론 가드), 인사는 일반 답변. `rag/chat.py`, `routes.py`, /health는 ontology_db 기준. 기존 RAG·rules 코드는 남김(⑥ 기준선). ⑤-5 스위치는 쓰지 않음
 - [ ] ⑥ `eval`: 구현 후 로컬에서 실제 LLM으로 평가(기존 RAG·rules 경로와 정확도·위험 허용·결론 바뀜 비교)
 
 ## DONE
@@ -51,6 +51,7 @@
 - 1차(2026년 4~10월) 일정만 적재, 웹 공고·2차 일정은 범위 밖
 
 ## 리뷰 기록
+- 2026-12-03 ⑤-4 질문 종류별 담당 리뷰(❌→수정). 반영: LLM이 판정 질문을 정보로 잘못 표시하면 RAG로 가던 경로 차단(`may_defer_to_rag`: 판정 대상 확정 이름·판정 표현이 있으면 안내 답, judgment+lookup 실패도 안내 답), RAG 결론 가드 표현 확대(구매 가능·결제할 수 없·안 됩니다·허용·제한·대상이 아닙 등, 일반 "~할 수 있습니다"는 제외), 의도 분류 오류는 정책 질문으로 계속(500 회귀 수정), RAG 스트림 도중 오류는 안내 답(500 대신), 보조 설명 오류는 템플릿만, 별칭 검사는 지금 질문만(`answer(question, link_text=…)`), RAG insufficient_pdf_evidence는 문의처가 있는 안내 답, CLAUDE.md 액션 수 7. 남은 일: draft FAQ 답변이 조회 답에 판정처럼 보일 수 있음(사람 결정), RAG 스트림 버퍼링으로 첫 글자 지연
 - 2026-12-02 ⑤-1~3 재검토(❌→수정). 반영: 자격 상실 답변의 취업성공금을 조건 없이 "대상입니다"로 말하던 회귀 → triggers_benefit 링크의 condition과 근거(9쪽)를 데이터에서 읽어 "조건부 대상(…)"으로 표시, 조건을 못 찾으면 단정하지 않음. 연도가 없으면 프롬프트의 연도 줄을 뺌, 보조 설명 부정 표현에 "못하/못해/못합" 추가. 남은 일: LLM 호출 예외(OpenAI 오류·ValidationError)의 None 폴백 범위는 ⑤-4 때 정한다
 - 2026-12-02 ⑤-1~3 리뷰(❌→수정). 반영: 결제수단 누락으로 "가능"이 나오던 경로 차단(띄어쓰기 무시 별칭, 질문의 확정 결제수단 강제·불일치 시 판정 안 함, payment_mentioned인데 못 고르면 판정 안 함, 결제수단 기준 줄), 불가 판정에는 보조 설명 없음, 긍정 판정 보조 설명의 부정 표현 확대, 자격: 제외 대상(flags)을 묻지 않았으면 가정으로 보고 allowed를 conditional로 낮춤·통과 시 신청 요건 근거 표시, 판정 단계 AppError는 None, 예외 설명에 ID·enum 대신 이름, 상실 답변의 책자 사실 문장 제거(절차 이름은 데이터에서), 프롬프트 예시 제거·연도는 Program.booklet_year, 나이 요건이 정확히 하나일 때만 기본값
 - 2026-12-02 ② DB 리뷰(✅ 승인, 🔴 없음). 반영한 🟡
