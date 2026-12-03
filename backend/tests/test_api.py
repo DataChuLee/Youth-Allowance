@@ -267,3 +267,23 @@ def test_chat_stream_error_event_uses_common_error_schema(monkeypatch) -> None:
     assert "event: error" in response.text
     assert '"code": "generation_error"' in response.text
     assert '"message": "답변 생성 중 오류가 발생했습니다."' in response.text
+
+
+def preflight(origin: str):
+    return TestClient(app).options(
+        "/api/v1/chat/stream",
+        headers={"Origin": origin, "Access-Control-Request-Method": "POST"},
+    )
+
+
+def test_cors_preflight_allows_configured_origin() -> None:
+    response = preflight("http://localhost:3001")
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3001"
+
+
+def test_cors_preflight_rejects_unlisted_origin() -> None:
+    response = preflight("https://evil.example")
+
+    assert "access-control-allow-origin" not in response.headers

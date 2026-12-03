@@ -1,4 +1,5 @@
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -369,11 +370,32 @@ def create_ensemble_retriever(settings: Settings | None = None) -> HybridRRFRetr
     )
 
 
+# 검색기는 FAISS 로드와 BM25 생성에 수 초가 걸려 프로세스당 한 번 만들어 재사용한다.
+# 인덱스 파일을 다시 만들면 서버를 재시작해야 반영된다. 생성이 실패하면 저장하지 않아 다음 요청에서 다시 시도한다.
+_SHARED_RETRIEVERS: dict[tuple, HybridRRFRetriever] = {}
+_SHARED_RETRIEVERS_LOCK = threading.Lock()
+
+
+def get_shared_retriever(settings: Settings) -> HybridRRFRetriever:
+    key = (
+        str(settings.faiss_index_dir),
+        settings.openai_embedding_model,
+        settings.retrieval_top_k,
+        settings.retrieval_candidate_k,
+        settings.retrieval_rrf_k,
+    )
+    # 서버 시작 직후 동시 요청이 각자 인덱스를 읽지 않도록 생성 구간만 잠근다.
+    with _SHARED_RETRIEVERS_LOCK:
+        if key not in _SHARED_RETRIEVERS:
+            _SHARED_RETRIEVERS[key] = create_ensemble_retriever(settings)
+        return _SHARED_RETRIEVERS[key]
+
+
 def retrieve_pdf_documents_with_ensemble(
     question: str,
     settings: Settings | None = None,
 ) -> list[RetrievedDocument]:
     resolved_settings = settings or get_settings()
-    retriever = create_ensemble_retriever(resolved_settings)
+    retriever = get_shared_retriever(resolved_settings)
     documents = retriever.invoke(question)[: resolved_settings.retrieval_top_k]
     return normalize_retrieved_documents(documents)

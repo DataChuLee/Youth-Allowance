@@ -13,6 +13,12 @@ DEFAULT_OPENAI_CHAT_MODEL = "gpt-4o-mini"
 DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-large"
 DEFAULT_OPENAI_BLOCKER_CHECK_MODEL = "gpt-4.1-mini-2025-04-14"
 DEFAULT_OPENAI_RULE_MAPPER_MODEL = "gpt-4.1-mini-2025-04-14"
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+)
 
 
 class Settings(BaseSettings):
@@ -49,6 +55,12 @@ class Settings(BaseSettings):
     min_similarity_score: float = Field(default=0.2, alias="MIN_SIMILARITY_SCORE")
     redis_url: str = Field(default="redis://localhost:6379", alias="REDIS_URL")
     redis_cache_ttl: int = Field(default=3600, alias="REDIS_CACHE_TTL")
+    # 배포 시 프론트엔드 주소를 쉼표로 구분해 넣는다(예: https://a.example,https://b.example).
+    cors_origins: str = Field(default=",".join(DEFAULT_CORS_ORIGINS), alias="CORS_ORIGINS")
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     model_config = SettingsConfigDict(
         env_file=DEFAULT_ENV_FILE,
