@@ -28,6 +28,7 @@
 - [ ] ⑥ `eval`: 구현 후 로컬에서 실제 LLM으로 평가(기존 RAG·rules 경로와 정확도·위험 허용·결론 바뀜 비교). 지표에 경로별 정확도, RAG로 간 비율, 가드 때문에 안내 답으로 바뀐 비율(RAG 답·조회 객체)을 넣는다. API 비용 문제로 보류(2026-12-03)
 
 ## DONE
+- 2026-12-04 PR #7 자동 리뷰 후속: 서버 시작 시 `ontology.db`가 없으면 경고 로그(`main.py` lifespan, 테스트 `test_startup.py`). 확인만 하고 고치지 않은 것: README에 build_db 단계 있음, 답변기 캐시는 요청마다 DB·카탈로그를 새로 읽어 재빌드가 바로 반영됨, 스트림 오류·IndexMissingError 안내 답 테스트 있음. 판정 API 공개 범위(인증·레이트 제한·감사 보존)는 사용자 결정 대기
 - 2026-12-03 main(PR #8 배포 준비 리팩토링) merge: `.gitignore` 충돌은 두 블록 유지. requirements.txt가 지워져 pyproject에 `sqlalchemy>=2.0` 추가(온톨로지 models·loader가 사용). main.py가 import 시점에 Settings()를 만들어 키 없는 환경(CI는 placeholder가 있어 영향 없음)에서 테스트 수집이 실패하므로 conftest에 가짜 `OPENAI_API_KEY` 기본값(setdefault). 판정 1,538건 변화 없음
 - 2026-12-03 문서 개정: `docs/PRD.md`·`docs/architecture.md`·`README.md`에 온톨로지·질문 종류별 담당·상태값 매핑·/health 형식·온톨로지 API·감사 개인정보·빌드 명령 반영
 - 2026-12-03 ⑤-4 질문 종류별 담당(`rag/chat.py`, `routes.py`), 조회 답 결론 가드, 판정 표현 보강. 테스트 `test_ontology_chat.py`·`test_ontology_lookup.py`
