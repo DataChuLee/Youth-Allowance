@@ -9,6 +9,8 @@ PROJECT_ROOT = BACKEND_DIR.parent
 DEFAULT_OCR_JSONL_PATH = PROJECT_ROOT / "Data" / "upstage_youth_allowance_parse.jsonl"
 DEFAULT_FAISS_INDEX_DIR = BACKEND_DIR / "faiss_rag_final"
 DEFAULT_ENV_FILE = PROJECT_ROOT / ".env"
+DEFAULT_ONTOLOGY_DB_PATH = BACKEND_DIR / "ontology.db"
+DEFAULT_ONTOLOGY_AUDIT_DB_PATH = BACKEND_DIR / "audit.db"
 DEFAULT_OPENAI_CHAT_MODEL = "gpt-4o-mini"
 DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-large"
 DEFAULT_OPENAI_BLOCKER_CHECK_MODEL = "gpt-4.1-mini-2025-04-14"
@@ -46,6 +48,9 @@ class Settings(BaseSettings):
     rules_enabled: bool = Field(default=False, alias="RULES_ENABLED")
     ocr_jsonl_path: Path = Field(default=DEFAULT_OCR_JSONL_PATH, alias="OCR_JSONL_PATH")
     faiss_index_dir: Path = Field(default=DEFAULT_FAISS_INDEX_DIR, alias="FAISS_INDEX_DIR")
+    # 온톨로지 DB는 YAML에서 다시 만드는 파생물이고, 감사 DB는 재빌드해도 남도록 별도 파일이다.
+    ontology_db_path: Path = Field(default=DEFAULT_ONTOLOGY_DB_PATH, alias="ONTOLOGY_DB_PATH")
+    ontology_audit_db_path: Path = Field(default=DEFAULT_ONTOLOGY_AUDIT_DB_PATH, alias="ONTOLOGY_AUDIT_DB_PATH")
     langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")
     langsmith_api_key: str | None = Field(default=None, alias="LANGSMITH_API_KEY")
     langsmith_project: str | None = Field(default=None, alias="LANGSMITH_PROJECT")

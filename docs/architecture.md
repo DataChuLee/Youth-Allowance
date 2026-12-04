@@ -5,7 +5,8 @@
 서비스는 로컬 MVP 기준으로 다음 요소로 구성된다.
 
 - 참여자용 채팅 UI를 제공하는 Next.js 프론트엔드.
-- API 라우팅과 RAG 실행을 담당하는 FastAPI 백엔드.
+- API 라우팅, 챗봇 라우터, 온톨로지 레이어, RAG 실행을 담당하는 FastAPI 백엔드.
+- 안내책자의 정책 규칙을 메타데이터·인스턴스로 둔 온톨로지 DB(SQLite `ontology.db`)와 액션 감사 DB(`audit.db`). 원본은 YAML이고 빌드 명령으로 다시 만든다.
 - OCR 결과 로딩, 시맨틱 청킹, 임베딩, FAISS 연동을 담당하는 LangChain.
 - 질문 처리 흐름을 상태 그래프로 관리하는 LangGraph.
 - 로컬 영구 벡터 저장소인 FAISS와, 같은 청크로 만든 BM25.
@@ -13,6 +14,13 @@
 - 설정된 경우 실행 추적을 남기는 LangSmith.
 
 MVP의 답변 기준 문서는 `Data/청년수당 참여자 안내책자.pdf` 하나다.
+
+챗봇은 **질문 종류별로 담당을 나눈다**(2026-12-02 결정).
+- 판정 질문(사용 가능 여부·자격·자격 상실·취업성공금·지급 회차)은 온톨로지만 답한다.
+- 정보 질문은 온톨로지 조회를 먼저 하고, 못 찾으면 기존 LangGraph RAG가 정보 모드(rules 분기 끔)로 보완한다.
+- 인사·일반 대화는 일반 답변을 준다.
+
+기존 RAG를 서비스에서 뺄지는 ⑥ 평가 뒤에 정한다. 온톨로지 상세는 `backend/app/ontology/SPEC.md`·`CLAUDE.md`를 따른다.
 
 ## 2. 시스템 구성도
 
@@ -22,7 +30,16 @@ flowchart LR
     Frontend -->|POST /api/v1/chat or /api/v1/chat/stream| Backend[FastAPI Backend]
     Frontend -->|GET /health| Backend
 
-    Backend --> Graph[LangGraph RAG Workflow]
+    Backend --> Router[Chat Router rag/chat.py]
+    Router --> Answerer[OntologyAnswerer]
+    Answerer --> Layer[Ontology Layer]
+    Layer --> OntoDB[(ontology.db)]
+    Layer --> AuditDB[(audit.db)]
+    Answerer --> Linker[OpenAI Link Model]
+    Router -->|info question, lookup failed| Graph[LangGraph RAG Workflow]
+    Backend -->|/api/v1/ontology/*| Layer
+    Build[build_db Command] --> OntoDB
+    YAML[schema.yaml + instances/*.yaml] --> Build
     Graph --> Retriever[PDF Retriever]
     Retriever --> FAISS[(Local FAISS Index)]
     Retriever --> BM25[BM25 Lexical Search]
@@ -41,6 +58,51 @@ flowchart LR
 ```
 
 ## 3. 런타임 채팅 흐름
+
+### 3.1 질문 종류별 라우팅
+
+```mermaid
+sequenceDiagram
+    participant F as Frontend
+    participant R as Chat Router
+    participant I as Intent Classifier
+    participant A as OntologyAnswerer
+    participant L as Ontology Layer
+    participant G as LangGraph RAG
+
+    F->>R: POST /api/v1/chat/stream
+    R->>I: 일반 대화인가
+    alt general_answer
+        R-->>F: 일반 답변
+    else 정책 질문
+        R->>A: answer(질문, link_text=대화 기록 포함 문장)
+        A->>A: 이름·별칭 일치
+        alt 미확인 표현(예: 토스페이)
+            A-->>R: 안내 답
+            R-->>F: insufficient_pdf_evidence
+        else 연결됨
+        A->>L: run_action(판정 또는 lookup_objects)
+        L-->>A: 결론·근거 citation_ids
+        alt judgment / lookup / guidance
+            A-->>R: 결론 템플릿 + 쪽수·원문 인용
+            R-->>F: answered_from_pdf · blocked_by_policy · insufficient_pdf_evidence
+        else defer_to_rag (정보 질문, 판정 신호 없음, 조회 실패)
+            R->>G: 정보 모드 실행
+            G-->>R: RAG 답
+            R->>R: 결론 가드(판정 표현·blocked·insufficient면 안내 답)
+            R-->>F: RAG 답 또는 안내 답
+        end
+        end
+    end
+```
+
+- 연결 LLM이 실패하면 `run_action` 없이 안내 답이고, action이 `none`이면 `run_action` 없이 안내 답 또는 RAG 보완으로 간다.
+- RAG로 넘기는 것은 LLM이 정보 질문으로 표시했고, 질문에 판정 대상(지출 항목·결제수단·제한 업종·계좌 행위)의 확정 이름도, 판정 표현(가능·되나요·사도 등)도 없을 때뿐이다(`may_defer_to_rag`).
+- 결론 가드의 판정 표현 기준은 `answer.VERDICT_PHRASE` 하나다. 조회 답 가드도 같은 기준을 쓴다.
+- RAG 스트림은 결론 가드 때문에 끝까지 받은 뒤 줄 단위로 보낸다. 도중 오류는 안내 답이다.
+- 의도 분류 실패는 정책 질문으로 계속하고, 연결 LLM 실패는 안내 답, 보조 설명 LLM 실패는 템플릿 결론만 준다.
+
+### 3.2 RAG 보완 흐름(정보 질문)
 
 ```mermaid
 sequenceDiagram
@@ -82,7 +144,7 @@ flowchart TD
     Embed --> Store[FAISS 저장 + manifest.json]
 ```
 
-채팅을 안정적으로 사용하려면 먼저 indexing 명령을 실행해야 한다. FAISS 인덱스가 없으면 백엔드는 `index_missing` 오류를 명확히 반환한다.
+정보 질문의 RAG 보완을 쓰려면 먼저 indexing 명령을 실행해야 한다. 챗봇에서는 FAISS 인덱스가 없어도 `index_missing`이 나오지 않는다. 정보 질문의 RAG 보완만 빠지고 안내 답을 준다. `index_missing`은 indexing·검색 모듈의 오류 코드로 남는다.
 
 Indexing 명령은 성공 시 다음 검증 정보를 출력한다.
 
@@ -142,6 +204,17 @@ LLM evidence grader는 다음 구조를 반환한다.
 
 백엔드는 작은 모듈 단위로 책임을 나눈다.
 
+### `ontology`
+
+| 구성 | 역할 |
+|---|---|
+| `schema.yaml`, `instances/*.yaml` | 메타데이터·인스턴스 원본(객체 23·링크 22·액션 7) |
+| `loader.py`, `build_db.py` | 검증 후 임시 파일로 빌드 → `os.replace`로 교체 |
+| `layer.py` | `OntologyLayer`: 읽기 전용 연결, 메타데이터로만 조회·액션 실행, 감사 기록 |
+| `api.py` | 범용 API 3개(`/api/v1/ontology/types`·`objects/{type}`·`actions/{action}`) |
+| `handlers/` | 판정 6개(자격·지출·상실·성공금·회차·예외) + 조회. 객체 ID·기준값은 코드에 두지 않는다 |
+| `rag/` | 연결(`linker`), 답변(`answer`: 결론 템플릿·결론 가드), 답변기(`service`), 챗봇 라우터(`chat`), 로컬 CLI(`ask`) |
+
 ### `indexing`
 
 - 안내책자 OCR 결과(JSONL)를 읽는다. PDF에 텍스트 레이어가 없어 OCR은 사전에 실행한다.
@@ -152,6 +225,7 @@ LLM evidence grader는 다음 구조를 반환한다.
 
 ### `rag`
 
+- 정보 질문 보완 경로에서만 쓴다.
 - FAISS + BM25 하이브리드 retriever를 생성한다.
 - 답변 프롬프트를 정의한다.
 - 검색된 문서를 프론트엔드에 표시 가능한 source 객체로 정규화한다.
@@ -219,6 +293,16 @@ LLM evidence grader는 다음 구조를 반환한다.
 }
 ```
 
+상태값 매핑:
+
+| 답 | status | needs_external_search |
+|---|---|---|
+| 인사·일반 대화 | `general_answer` | false |
+| 온톨로지 판정 가능·조건부, 조회 답 | `answered_from_pdf` | false |
+| 온톨로지 판정 불가 | `blocked_by_policy` | false |
+| 안내 답(판정 못 함, RAG 근거 부족·판정 결론) | `insufficient_pdf_evidence` | true |
+| RAG 정보 답(근거 충분, 판정 표현 없음) | `answered_from_pdf` | false |
+
 근거 부족 응답:
 
 ```json
@@ -248,16 +332,17 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 
 ```json
 {
-  "code": "index_missing",
-  "message": "PDF 인덱스가 없습니다. 먼저 indexing 명령을 실행하세요."
+  "code": "invalid_request",
+  "message": "질문을 입력하세요."
 }
 ```
 
 권장 HTTP 매핑:
 
 - `400 invalid_request`: 요청 형식이 잘못됨.
-- `409 index_missing`: FAISS 인덱스가 없음.
-- `500 generation_error`: OpenAI 또는 런타임 오류.
+- `409 index_missing`: FAISS 인덱스가 없음(indexing·검색 모듈 오류 코드, 챗봇 응답에는 나오지 않음).
+- `500 internal_error`: 예상하지 못한 서버 오류("서버 오류가 발생했습니다.").
+- SSE `error` 이벤트 `generation_error`: 스트리밍 중 답변 생성 실패("답변 생성 중 오류가 발생했습니다.").
 - `500 indexing_error`: indexing 실행 실패.
 
 ## 9. 권장 로컬 디렉터리 구조
@@ -270,6 +355,13 @@ backend/
     indexing/
     rag/
     core/
+    ontology/
+      schema.yaml
+      instances/
+      handlers/
+      rag/
+  ontology.db
+  audit.db
   faiss_rag_final/
 frontend/
 Data/
@@ -280,7 +372,7 @@ docs/
   architecture.md
 ```
 
-`backend/faiss_rag_final`은 indexing 명령으로 다시 만들 수 있는 로컬 데이터로 취급한다.
+`backend/faiss_rag_final`은 indexing 명령으로 다시 만들 수 있는 로컬 데이터로 취급한다. `backend/ontology.db`도 YAML에서 다시 만드는 파생물이다(`cd backend && python -m app.ontology.build_db`). `audit.db`는 별도 파일이라 재빌드해도 남는다.
 
 ## 10. 설정
 
@@ -292,6 +384,7 @@ docs/
 - `LANGSMITH_API_KEY`
 - `LANGSMITH_TRACING`
 - `LANGSMITH_PROJECT`
+- `ONTOLOGY_DB_PATH`, `ONTOLOGY_AUDIT_DB_PATH`(기본값은 `backend/` 아래 `ontology.db`·`audit.db`)
 
 애플리케이션은 secret 값을 출력하면 안 된다. LangSmith 설정이 없어도 로컬 개발은 가능해야 하며 `LANGSMITH_TRACING`의 기본값은 비활성화다. OpenAI 설정이 없으면 indexing 또는 답변 생성 시 명확히 실패해야 한다.
 
@@ -347,6 +440,8 @@ index-to-document ID 매핑 `index.pkl`을 함께 로드한다. `FAISS.load_loca
 - rate limit 또는 네트워크 실패.
 - 프론트엔드에서 백엔드 연결 실패.
 - PDF 근거 부족.
+- 온톨로지 API: `404` 없는 타입·객체, `422` 입력 오류(감사 rejected), `501` 핸들러 없음, `503` DB·메타데이터 없음, `500` 핸들러 오류.
+- 챗봇에서는 온톨로지 DB를 읽을 수 없거나 판정·연결에 실패하면 HTTP 오류 대신 안내 답을 준다. 정보 질문 보완 중 FAISS 인덱스가 없을 때도 안내 답이다.
 
 프론트엔드는 stack trace나 secret 설정을 노출하지 않고 사용자에게 이해 가능한 오류 메시지를 보여준다.
 
@@ -358,12 +453,16 @@ index-to-document ID 매핑 `index.pkl`을 함께 로드한다. `FAISS.load_loca
 - indexing이 페이지 수, 빈 페이지 수, 추출 문자 수, 청크 수를 출력한다.
 - 텍스트 추출 결과가 비정상적으로 작으면 indexing이 실패한다.
 - 청크 메타데이터에 `source`, `page`, `chunk_id`가 포함된다.
-- `/health`가 `ok`를 반환한다.
+- `/health`가 `ontology_db` 기준으로 `ok`·`degraded`를 반환하고, `dependencies`에 FAISS·Redis·온톨로지 DB 상태를 표시한다.
 - `/chat`이 answer, sources, status, `needs_external_search`를 반환한다.
 - `/chat/stream`이 답변 `token` 이벤트와 최종 `done` 이벤트를 반환한다.
 - 근거가 부족하면 `insufficient_pdf_evidence`를 반환한다.
 - 근거가 부족한 질문에서는 일반 지식 답변을 생성하지 않는다.
-- 인덱스가 없으면 안정적인 `index_missing` 오류를 반환한다.
+- 챗봇에서 인덱스가 없으면 `index_missing` 대신 안내 답을 준다.
+- 온톨로지(`backend/tests/test_ontology_*.py`, LLM은 가짜 callable)
+  - 빌드 검증(ID 규칙·허용값·링크), 범용 API, 감사 화이트리스트.
+  - 판정 핸들러(코드에 객체 ID 없음 검사 포함), 조회, 연결·답변 템플릿·결론 가드.
+  - 챗봇 라우팅: 판정 질문은 어떤 실패 경로에서도 RAG를 부르지 않는다.
 
 프론트엔드 테스트 또는 수동 검증은 다음을 확인한다.
 

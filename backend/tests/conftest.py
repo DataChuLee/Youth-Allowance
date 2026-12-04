@@ -1,6 +1,12 @@
+import os
 from pathlib import Path
 
 import pytest
+
+# app.main이 import 시점에 Settings()를 만들기 때문에, 테스트 수집 단계에서 키가 필요하다.
+# 환경변수가 없을 때만 테스트용 가짜 값을 넣는다(실제 테스트 값은 아래 isolate_env가 정한다).
+# CI는 job env로 placeholder를 주지만, .env도 환경변수도 없는 로컬·클라우드 세션에는 이 줄이 필요하다.
+os.environ.setdefault("OPENAI_API_KEY", "test-openai-key")
 
 
 @pytest.fixture(autouse=True)

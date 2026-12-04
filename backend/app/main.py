@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.routes import health_router, legacy_router, router
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.ontology.api import router as ontology_router
 
 app = FastAPI(
     title="청년수당 안내 챗봇 API",
@@ -28,6 +29,7 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(router, prefix="/api/v1")
+app.include_router(ontology_router, prefix="/api/v1")
 app.include_router(legacy_router)
 
 

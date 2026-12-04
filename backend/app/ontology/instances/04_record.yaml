@@ -1,0 +1,68 @@
+# 자기성장기록서 작성·보완·기한 연장·복원 (책자 20~24쪽)
+objects:
+  - {id: CIT-P20-04, type: Citation, page: 20, quote: "자기성장기록서는 매월 11일 ~ 다음달 10일까지 작성 및 제출 가능합니다."}
+  - {id: CIT-P20-05, type: Citation, page: 20, quote: "청년몽땅정보통 로그인 ▶ [마이페이지] ▶ [자기성장기록서] ▶ [2026-N회차]"}
+  - {id: CIT-P20-06, type: Citation, page: 20, quote: "주의 : 위 메뉴 외 다른 경로((예) 정책후기 게시판)에 쓰는 것은 인정되지 않습니다."}
+  - {id: CIT-P20-07, type: Citation, page: 20, quote: "① 소비 금액 작성 ② 활동 및 지원금 사용 내용 작성 ③ 현재 상태 선택 ④ 단기 근로 여부 선택 / ④-1 근로계약서 첨부 ⑤ 현금 사용(계좌이체) 내역 보고 ⑥ 현금 사용 내역 증빙서류 첨부"}
+  - {id: CIT-P20-08, type: Citation, page: 20, quote: "자기성장기록서는 PC(컴퓨터, 노트북)에서 작성해 주시기 바랍니다."}
+  - {id: CIT-P22-02, type: Citation, page: 22, quote: "단기근로자는 자기성장기록서에 \"매월\" 근로계약서를 첨부해야 해요."}
+  - {id: CIT-P22-03, type: Citation, page: 22, quote: "근로계약서에서 근로조건(근로 시간 및 계약기간), 계약 일자, 참여자 정보 및 사업장 정보, 서명 및 날인을 확인할 수 있어야 합니다."}
+  - {id: CIT-P22-04, type: Citation, page: 22, quote: "증빙서류 파일이 두 개 이상인 경우, 하나의 압축파일(zip 파일)로 묶어서 업로드 해주세요."}
+  - {id: CIT-P22-05, type: Citation, page: 22, quote: "고용보험가입내역은 「고용산재보험토탈서비스 total.comwel.or.kr」에서 확인 할 수 있습니다."}
+  - {id: CIT-P23-02, type: Citation, page: 23, quote: "매월 현금 사용 내역에 대한 모니터링을 실시합니다. 보완 요청에 불응하면 이후 청년수당 지원금 지급이 중단될 수 있습니다."}
+  - {id: CIT-P23-03, type: Citation, page: 23, quote: "청년몽땅정보통 로그인 ▶ [청년수당] ▶ [회차정보] ▶ [자기성장기록서 및 근로계약서 등록] ▶ [현금 이의신청 파일 등록] ▶ [현금 사용 보완 서류 제출 완료]"}
+  - {id: CIT-P23-04, type: Citation, page: 23, quote: "사용 불가 항목에 지출 ➡ 불인정 금액만큼 청년수당 계좌에 복원"}
+  - {id: CIT-P23-05, type: Citation, page: 23, quote: "이월하였으나 이월사유를 작성하지 않은 경우"}
+  - {id: CIT-P24-01, type: Citation, page: 24, quote: "자기성장기록서 제출 기한 연장(예외적 허용)"}
+  - {id: CIT-P24-02, type: Citation, page: 24, quote: "인정 사유 : 본인의 수술·입원 또는 직계가족·배우자·형제자매의 사망"}
+  - {id: CIT-P24-03, type: Citation, page: 24, quote: "본인의 단순 실수, 해외여행, 가족의 단순 질병·입원 등은 사유로 인정되지 않음"}
+  - {id: CIT-P24-04, type: Citation, page: 24, quote: "신청 절차 : 제출 마감 후 2일 이내 청년수당 콜센터(☎1566-3344) 상담 및 증빙자료 제출"}
+  - {id: CIT-P24-05, type: Citation, page: 24, quote: "증빙서류 : 인정사유 발생일이 제출 마감일 기준 2주 이내인 확인서"}
+  - {id: CIT-P24-06, type: Citation, page: 24, quote: "경우 2 불인정 금액만큼 복원 후 복원한 내역에 대한 이체확인증 첨부"}
+  - {id: CIT-P24-07, type: Citation, page: 24, quote: "보완을 완료한 이후 5일 이내에 별도의 연락을 받지 못했다면 보완이 완료된 것입니다."}
+  - {id: CIT-P24-08, type: Citation, page: 24, quote: "모니터링 기준 : 전월 카드합계액 + 현금신고액"}
+  - {id: CIT-P24-09, type: Citation, page: 24, quote: "현금모니터링 소명 요청하였지만 이에 응하지 않을 경우 별도의 수당 지급이 중단 될 수 있습니다."}
+
+  - id: EXP-EXTENSION-01
+    type: Exception
+    names: [자기성장기록서 제출 기한 연장]
+    effect: extend
+    condition: 본인 수술·입원 또는 직계가족·배우자·형제자매 사망. 마감 후 2일 이내 콜센터 상담·증빙 제출. 발생일이 마감 기준 2주 이내
+    note: 20쪽 "(예외 없음, 연장 없음)"은 일반 원칙이고 24쪽이 명시된 예외다(SPEC 질문 7 재검토 결정)
+    review_status: reviewed
+    citations: [CIT-P24-01, CIT-P24-02, CIT-P24-03, CIT-P24-04, CIT-P24-05, CIT-P20-02]
+
+  - {id: CSQ-RESTORE-01, type: Consequence, names: [불인정 금액 복원], kind: rejected_restore, timing: 보완 마감일 이내, review_status: reviewed, citations: [CIT-P23-04, CIT-P24-06]}
+  - {id: CSQ-MONITORSTOP-01, type: Consequence, names: [보완 요청 불응 시 지급 중단], kind: payment_stopped, note: "보완 요청에 불응하면 지급이 중단될 수 있음(확정 아님, 23·24쪽)", review_status: reviewed, citations: [CIT-P23-02, CIT-P24-09]}
+
+  - {id: PRC-RECORD-01, type: Procedure, names: [자기성장기록서 작성 방법], summary: 매월 11일~다음달 10일 청년몽땅정보통에서 작성·제출(작성 마감일이 공휴일이면 1일씩 지연). 다른 경로 불인정, review_status: reviewed, citations: [CIT-P20-03, CIT-P20-04, CIT-P20-05, CIT-P20-06]}
+  - {id: STP-RECORD-01, type: ProcedureStep, names: [기록서 메뉴 이동], order: 1, text: "청년몽땅정보통 로그인 ▶ [마이페이지] ▶ [자기성장기록서] ▶ [2026-N회차]", channel: web, citations: [CIT-P20-05], review_status: reviewed}
+  - {id: STP-RECORD-02, type: ProcedureStep, names: [작성 내용], order: 2, text: "① 소비 금액 ② 활동·지원금 사용 내용 ③ 현재 상태 ④ 단기 근로 여부·근로계약서 ⑤ 현금 사용 내역 ⑥ 현금 사용 증빙서류", channel: web, citations: [CIT-P20-07], review_status: reviewed}
+  - {id: STP-RECORD-03, type: ProcedureStep, names: [증빙 업로드], order: 3, text: 증빙 파일이 둘 이상이면 zip 하나로 묶어 업로드(비밀번호 금지), channel: web, citations: [CIT-P22-04], review_status: reviewed}
+
+  - {id: PRC-SUPPLEMENT-01, type: Procedure, names: [현금 사용 보완 방법], summary: 모니터링 결과 보완 요청 메시지 수신 후 보완 마감일 이내 완료, review_status: reviewed, citations: [CIT-P23-02, CIT-P23-03, CIT-P24-07]}
+  - {id: STP-SUPPLEMENT-01, type: ProcedureStep, names: [보완 서류 등록], order: 1, text: "청년몽땅정보통 로그인 ▶ [청년수당] ▶ [회차정보] ▶ [자기성장기록서 및 근로계약서 등록] ▶ [현금 이의신청 파일 등록]", channel: web, citations: [CIT-P23-03], review_status: reviewed}
+  - {id: STP-SUPPLEMENT-02, type: ProcedureStep, names: [보완 제출 완료], order: 2, text: "[현금 사용 보완 서류 제출 완료]", channel: web, citations: [CIT-P23-03], review_status: reviewed}
+
+  - {id: PRC-EXTENSION-01, type: Procedure, names: [기록서 제출 기한 연장 신청], summary: 마감 후 2일 이내 콜센터 상담·증빙 제출 → 확인 후 기한 연장과 추가 지급, review_status: reviewed, citations: [CIT-P24-04, CIT-P24-05]}
+  - {id: STP-EXTENSION-01, type: ProcedureStep, names: [콜센터 상담], order: 1, text: 제출 마감 후 2일 이내 청년수당 콜센터(1566-3344) 상담, channel: phone, citations: [CIT-P24-04], review_status: reviewed}
+  - {id: STP-EXTENSION-02, type: ProcedureStep, names: [증빙 제출], order: 2, text: 인정사유 발생일이 마감일 기준 2주 이내인 본인 수술·입원 확인서 또는 직계가족·배우자·형제자매 사망확인서 제출, citations: [CIT-P24-05], review_status: reviewed}
+
+  - {id: PRC-RESTORE-01, type: Procedure, names: [지원금 복원 방법], summary: 불인정 금액만큼 개인 계좌에서 청년수당 계좌로 이체하고 그 이체확인증 첨부, review_status: reviewed, citations: [CIT-P24-06]}
+
+links:
+  - {type: exception_of, from: EXP-EXTENSION-01, to: OBL-RECORD-01, citations: [CIT-P24-01]}
+  - {type: on_violation, from: OBL-CASHPROOF-01, to: CSQ-RESTORE-01, citations: [CIT-P23-04]}
+  - {type: on_violation, from: OBL-CASHPROOF-01, to: CSQ-MONITORSTOP-01, citations: [CIT-P23-02]}
+  - {type: has_procedure, from: OBL-RECORD-01, to: PRC-RECORD-01}
+  - {type: has_procedure, from: OBL-RECORD-01, to: PRC-EXTENSION-01}
+  - {type: has_procedure, from: OBL-CASHPROOF-01, to: PRC-SUPPLEMENT-01}
+  - {type: has_procedure, from: OBL-CASHPROOF-01, to: PRC-RESTORE-01}
+  - {type: has_procedure, from: ACT-CARRYOVER-01, to: PRC-RECORD-01}
+  - {type: has_step, from: PRC-RECORD-01, to: STP-RECORD-01, props: {order: 1}}
+  - {type: has_step, from: PRC-RECORD-01, to: STP-RECORD-02, props: {order: 2}}
+  - {type: has_step, from: PRC-RECORD-01, to: STP-RECORD-03, props: {order: 3}}
+  - {type: has_step, from: PRC-SUPPLEMENT-01, to: STP-SUPPLEMENT-01, props: {order: 1}}
+  - {type: has_step, from: PRC-SUPPLEMENT-01, to: STP-SUPPLEMENT-02, props: {order: 2}}
+  - {type: has_step, from: PRC-EXTENSION-01, to: STP-EXTENSION-01, props: {order: 1}}
+  - {type: has_step, from: PRC-EXTENSION-01, to: STP-EXTENSION-02, props: {order: 2}}

@@ -1,5 +1,6 @@
 import json
 from collections.abc import Iterator
+from functools import lru_cache
 
 from fastapi import APIRouter, Response
 from fastapi.responses import StreamingResponse
@@ -15,11 +16,8 @@ from app.api.schemas import (
 from app.core.cache import get_query_cache
 from app.core.config import get_settings
 from app.core.errors import InvalidRequestError
-from app.graph.workflow import (
-    PreparedChatStream,
-    prepare_chat_stream,
-    run_chat_graph,
-)
+from app.graph.workflow import PreparedChatStream
+from app.ontology.rag.chat import prepare_ontology_chat_stream, rag_info_mode_dependencies, run_ontology_chat
 
 router = APIRouter()
 health_router = APIRouter()
@@ -30,23 +28,26 @@ legacy_router = APIRouter()
     "/health",
     response_model=HealthResponse,
     summary="서비스 헬스체크",
-    description="FAISS 인덱스 존재 여부와 Redis 캐시 연결 상태를 포함한 의존성 상태를 반환합니다.",
+    description=(
+        "온톨로지 DB 상태로 전체 상태를 판단합니다. FAISS 인덱스와 Redis는 정보 질문의 RAG 보완에만 쓰여 상태만 표시합니다."
+    ),
 )
 def health() -> HealthResponse:
     settings = get_settings()
 
     faiss_ok = (settings.faiss_index_dir / "index.faiss").exists()
     redis_ok = get_query_cache().enabled
+    ontology_ok = settings.ontology_db_path.is_file()
 
-    faiss_status = "ok" if faiss_ok else "missing"
-    redis_status = "ok" if redis_ok else "unavailable"
-    overall = "ok" if faiss_ok and redis_ok else "degraded"
+    # 챗봇은 온톨로지가 먼저 답한다(판정은 온톨로지만). FAISS·Redis가 없어도 서비스는 동작한다.
+    overall = "ok" if ontology_ok else "degraded"
 
     return HealthResponse(
         status=overall,
         dependencies=HealthDependencies(
-            faiss_index=faiss_status,
-            redis_cache=redis_status,
+            faiss_index="ok" if faiss_ok else "missing",
+            redis_cache="ok" if redis_ok else "unavailable",
+            ontology_db="ok" if ontology_ok else "missing",
         ),
         config=HealthConfig(
             chat_model=settings.openai_chat_model,
@@ -84,14 +85,33 @@ def legacy_chat(request: ChatRequest, response: Response) -> ChatResponse:
     return execute_chat(request)
 
 
+@lru_cache(maxsize=1)
+def get_chat_answerer():
+    """온톨로지 답변기(실제 LLM). 테스트에서는 이 함수를 바꿔 끼운다."""
+    from app.ontology.rag.service import create_answerer
+
+    return create_answerer()
+
+
+@lru_cache(maxsize=1)
+def get_intent_classifier():
+    from app.rag.intent import create_intent_classifier
+
+    return create_intent_classifier()
+
+
 def execute_chat(request: ChatRequest) -> ChatResponse:
     question = request.question.strip()
     if not question:
         raise InvalidRequestError("질문을 입력하세요.")
-    return run_chat_graph(
+    # 질문 종류별 담당: 판정은 온톨로지만, 정보는 온톨로지 조회 → 기존 RAG(정보 모드), 인사는 일반 답변.
+    rag_chat, _ = rag_info_mode_dependencies()
+    return run_ontology_chat(
         question,
-        thread_id=request.thread_id,
-        history=[message.model_dump() for message in request.history],
+        [message.model_dump() for message in request.history],
+        answerer=get_chat_answerer(),
+        classify_intent=get_intent_classifier(),
+        rag_chat=rag_chat,
     )
 
 
@@ -109,10 +129,13 @@ def chat_stream(request: ChatRequest) -> StreamingResponse:
     question = request.question.strip()
     if not question:
         raise InvalidRequestError("질문을 입력하세요.")
-    prepared = prepare_chat_stream(
+    _, rag_stream = rag_info_mode_dependencies()
+    prepared = prepare_ontology_chat_stream(
         question,
-        thread_id=request.thread_id,
-        history=[message.model_dump() for message in request.history],
+        [message.model_dump() for message in request.history],
+        answerer=get_chat_answerer(),
+        classify_intent=get_intent_classifier(),
+        rag_stream=rag_stream,
     )
     return StreamingResponse(
         stream_chat_events(prepared),

@@ -1,0 +1,467 @@
+# 계좌 개설·이체확인증·성장지원·페스타·일자리센터·성과보상제(안)·문의처·서울청년센터 (책자 7·11·15·26~28·34쪽)
+objects:
+- id: CIT-P07-22
+  type: Citation
+  page: 7
+  quote: 문의처
+- id: CIT-P11-01
+  type: Citation
+  page: 11
+  quote: 지정 은행 신한은행 전용 상품명 신한 청년 DREAM 통장(서울시)
+- id: CIT-P11-02
+  type: Citation
+  page: 11
+  quote: 개설 방법 모바일 어플 신한 슈퍼SOL 이용 ◆영업점 방문 개설 불가
+- id: CIT-P11-03
+  type: Citation
+  page: 11
+  quote: 한도제한계좌는 금융기관당 1인1계좌만 보유 가능합니다. 신한은행에 '신한 청년DREAM 통장(서울시)'이 아닌 다른 한도제한계좌가 있을 경우, 반드시 해당 계좌를 해지해야 합니다.
+- id: CIT-P11-04
+  type: Citation
+  page: 11
+  quote: '''신한 청년 DREAM''통장이 있다면 그대로 사용, 청년수당 S20 체크카드를 이미 가지고 있다면 반드시 카드를 새로 발급해야 합니다.'
+- id: CIT-P15-01
+  type: Citation
+  page: 15
+  quote: '1 신한 슈퍼SOL / 신한은행 어플 접속 2 카테고리 선택 : 이체 ▶ 이체결과 조회 3 출금계좌 ''신한 청년 DREAM 통장(서울시)''선택 4 조회기간 설정 ▶ [조회] 클릭 ▶ 해당 내역 선택 ▶ 이체확인증 보기 5 이체확인증 보기 ▶ 화면 캡처'
+- id: CIT-P26-01
+  type: Citation
+  page: 26
+  quote: 청년수당 참여자라면 누구나 참여할 수 있는 프로그램입니다.
+- id: CIT-P26-02
+  type: Citation
+  page: 26
+  quote: 기간 2026. 5. ~ 10. 매월 진행
+- id: CIT-P26-03
+  type: Citation
+  page: 26
+  quote: 문의 서울광역청년센터 정책정보팀 youth2026@smyc.kr
+- id: CIT-P27-01
+  type: Citation
+  page: 27
+  quote: 일시 2026.7.7.(화) ~ 7.8.(수) 장소 동대문디자인플라자(DDP) 아트홀 1관 프로그램 현직자 멘토링, 직무 특강, 청년정책 상담, 공연 및 이벤트 등
+- id: CIT-P28-01
+  type: Citation
+  page: 28
+  quote: 3. 서울시 일자리센터 취업상담
+- id: CIT-P28-04
+  type: Citation
+  page: 28
+  quote: 이용대상 서울시 거주 39세 이하 취업희망자 (첫 상담 시 신분증 지참)
+- id: CIT-P28-02
+  type: Citation
+  page: 28
+  quote: 2026년 청년수당 6개월 수급 완료 후 취·창업하신 분들에게 성과보상금(50만원)을 지원하는 제도를 준비 중이며
+- id: CIT-P28-03
+  type: Citation
+  page: 28
+  quote: 지급 여부·대상·금액·방식은 추후 확정 되면 다시 안내 드릴 예정입니다.
+- id: CIT-P34-01
+  type: Citation
+  page: 34
+  quote: 서울청년센터 위치와 정보
+- id: ORG-SHINHANBANK-01
+  type: Contact
+  names:
+  - 신한은행 전용 콜센터
+  - 신한은행 콜센터
+  phone: 02-6023-8530
+  review_status: reviewed
+  citations:
+  - CIT-P07-19
+- id: ORG-SHINHANCARD-01
+  type: Contact
+  names:
+  - 신한카드 콜센터
+  phone: 1544-7000
+  review_status: reviewed
+  citations:
+  - CIT-P07-20
+- id: ORG-CALLCENTER-01
+  type: Contact
+  names:
+  - 청년수당 전담 콜센터
+  - 청년수당 콜센터
+  - 현금모니터링단
+  phone: 1566-3344
+  review_status: reviewed
+  citations:
+  - CIT-P07-21
+  - CIT-P24-04
+- id: ORG-DASAN-01
+  type: Contact
+  names:
+  - 서울시 다산콜센터
+  phone: '120'
+  review_status: reviewed
+  citations:
+  - CIT-P07-21
+- id: ORG-SEOULYOUTH-01
+  type: Contact
+  names:
+  - 청년몽땅정보통 Q&A 게시판
+  - 청년몽땅정보통
+  review_status: reviewed
+  citations:
+  - CIT-P07-21
+- id: ORG-SMYC-01
+  type: Contact
+  names:
+  - 서울광역청년센터
+  phone: 02-6358-0607
+  email: youth2026@smyc.kr
+  address: 서울 용산구 원효로97길 15, 2층
+  nearest_station: 남영역
+  review_status: reviewed
+  citations:
+  - CIT-P26-03
+  - CIT-P34-01
+- id: ORG-JOBCENTER-01
+  type: Contact
+  names:
+  - 서울시 일자리센터
+  phone: 1551-1929
+  address: "서울시청 지하 1층 내친구 서울 서울갤러리 '청년활력소'"
+  hours: 월-금 오전 9시-오후 6시(토·일·공휴일 휴무)
+  review_status: reviewed
+  citations:
+  - CIT-P28-01
+- id: ORG-CENTERGANGDONG-01
+  type: Contact
+  names:
+  - 서울청년센터 강동
+  address: 서울 강동구 올림픽로 610, 2층
+  nearest_station: 천호역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-441-9380
+- id: ORG-CENTERGANGBUK-01
+  type: Contact
+  names:
+  - 서울청년센터 강북
+  address: 서울 강북구 노해로23길 123
+  nearest_station: 4·19민주묘지역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-908-8230
+- id: ORG-CENTERGANGSEO-01
+  type: Contact
+  names:
+  - 서울청년센터 강서
+  address: 서울 강서구 강서로 231, 2층
+  nearest_station: 우장산역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-2600-5280
+- id: ORG-CENTERGWANAK-01
+  type: Contact
+  names:
+  - 서울청년센터 관악
+  address: 서울 관악구 신림로 99, 1~2층
+  nearest_station: 서울대벤처타운역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-878-0823
+- id: ORG-CENTERGWANGJIN-01
+  type: Contact
+  names:
+  - 서울청년센터 광진
+  address: 서울 광진구 능동로 245, 2~3층
+  nearest_station: 군자역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-3409-3890
+- id: ORG-CENTERGEUMCHEON-01
+  type: Contact
+  names:
+  - 서울청년센터 금천
+  address: 가산 - 서울 금천구 가산디지털1로 120, 1~2층 / 독산 - 서울 금천구 시흥대로 138길 10-11
+  nearest_station: 가산디지털단지역 / 독산역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-861-0597 / 02-868-0597
+- id: ORG-CENTERNOWON-01
+  type: Contact
+  names:
+  - 서울청년센터 노원
+  address: 서울 노원구 동일로 1405, 9층
+  nearest_station: 노원역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-937-5550
+- id: ORG-CENTERDOBONG-01
+  type: Contact
+  names:
+  - 서울청년센터 도봉
+  address: 서울 도봉구 마들로11길 75
+  nearest_station: 창동역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-3297-3741
+- id: ORG-CENTERDDM-01
+  type: Contact
+  names:
+  - 서울청년센터 동대문
+  address: 서울 동대문구 회기로 165
+  nearest_station: 회기역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  remark: 2026년 이전 예정
+- id: ORG-CENTERMAPO-01
+  type: Contact
+  names:
+  - 서울청년센터 마포
+  address: 서울 마포구 월드컵로1길 14, 1층
+  nearest_station: 합정역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-336-3690
+- id: ORG-CENTERSEOCHO-01
+  type: Contact
+  names:
+  - 서울청년센터 서초
+  address: 서울 서초구 남부순환로 2567, 2층
+  nearest_station: 양재역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-6235-3330
+- id: ORG-CENTERSEONGDONG-01
+  type: Contact
+  names:
+  - 서울청년센터 성동
+  address: 서울 성동구 마조로 66, 2층 210호
+  nearest_station: 마장역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-2294-6487
+- id: ORG-CENTERSEONGBUK-01
+  type: Contact
+  names:
+  - 서울청년센터 성북
+  address: 서울 성북구 종암로5길 7
+  nearest_station: 고려대역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-921-5330
+- id: ORG-CENTERYANGCHEON-01
+  type: Contact
+  names:
+  - 서울청년센터 양천
+  address: 서울 양천구 오목로 359, 1층
+  nearest_station: 오목교역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-2062-8826
+- id: ORG-CENTERYDP-01
+  type: Contact
+  names:
+  - 서울청년센터 영등포
+  address: 서울 영등포구 당산로 83, 2층
+  nearest_station: 영등포구청역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-2069-0246
+- id: ORG-CENTEREUNPYEONG-01
+  type: Contact
+  names:
+  - 서울청년센터 은평
+  address: 서울 은평구 통일로67길 9, A동 2층
+  nearest_station: 불광역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  phone: 02-351-3711
+- id: ORG-CENTERJUNGGU-01
+  type: Contact
+  names:
+  - 서울청년센터 중구
+  address: 서울 중구 서소문동 122, 8층
+  nearest_station: 시청역
+  review_status: reviewed
+  citations:
+  - CIT-P34-01
+  remark: 2026년 개소 예정
+- id: SVC-GROWTH-01
+  type: SupportService
+  names:
+  - 청년수당 성장지원 프로그램
+  - 성장지원 프로그램
+  period_text: 2026. 5. ~ 10. 매월
+  channel: 서울광역청년센터 홈페이지(www.smyc.kr), 카카오톡 정보퐁퐁
+  description: 자기 강화(나의 발견·직무 탐색·직무 구체화·구직·창업 활동), 연결 확장, 사회참여 과정
+  review_status: reviewed
+  citations:
+  - CIT-P26-01
+  - CIT-P26-02
+- id: SVC-FESTA-01
+  type: SupportService
+  names:
+  - 서울청년정책페스타
+  - 서울청년정책페스타(가제)
+  period_text: 2026.7.7.(화) ~ 7.8.(수), 동대문디자인플라자(DDP) 아트홀 1관
+  description: 현직자 멘토링, 직무 특강, 청년정책 상담, 공연 및 이벤트
+  review_status: reviewed
+  citations:
+  - CIT-P27-01
+- id: SVC-JOBCENTER-01
+  type: SupportService
+  names:
+  - 서울시 일자리센터 취업상담
+  - 청년 취업상담
+  channel: 대표전화 1551-1929, job.seoul.go.kr
+  description: '1:1 전문 상담, 자기소개서·면접 컨설팅, AI 역량검사, 진로설계·직무멘토링, 취업교육. 이용대상: 서울시 거주 39세 이하 취업희망자(첫 상담 시 신분증 지참)'
+  review_status: reviewed
+  citations:
+  - CIT-P28-01
+  - CIT-P28-04
+- id: BEN-REWARD-01
+  type: Benefit
+  names:
+  - 2027 청년수당 성과보상금
+  - 성과보상제도
+  amount: 500000
+  unit: 원
+  status: planned
+  note: 검토 중인 제도(안). 판정에 쓰지 않는다
+  review_status: reviewed
+  citations:
+  - CIT-P28-02
+  - CIT-P28-03
+- id: EVT-FESTA-01
+  type: ScheduleEvent
+  names:
+  - 서울청년정책페스타
+  start_date: '2026-07-07'
+  end_date: '2026-07-08'
+  review_status: reviewed
+  citations:
+  - CIT-P27-01
+- id: PRC-ACCOUNT-01
+  type: Procedure
+  names:
+  - 청년수당 전용 계좌 개설
+  - 계좌 개설
+  summary: 신한은행 신한 청년 DREAM 통장(서울시)을 신한 슈퍼SOL 앱으로 개설(영업점 방문 개설 불가). 다른 한도제한계좌는 해지 후 개설
+  review_status: reviewed
+  citations:
+  - CIT-P11-01
+  - CIT-P11-02
+  - CIT-P11-03
+  - CIT-P11-04
+- id: STP-ACCOUNT-01
+  type: ProcedureStep
+  names:
+  - 보유 계좌 확인
+  order: 1
+  text: 신한 청년 DREAM 통장(서울시)이 있으면 그대로 사용(S20 체크카드는 새로 발급). 다른 한도제한계좌가 있으면 해지
+  review_status: reviewed
+  citations:
+  - CIT-P11-03
+  - CIT-P11-04
+- id: STP-ACCOUNT-02
+  type: ProcedureStep
+  names:
+  - 모바일 개설
+  order: 2
+  text: 신한 슈퍼SOL 앱에서 청년수당 전용 계좌 신규 개설
+  channel: app
+  review_status: reviewed
+  citations:
+  - CIT-P11-02
+- id: PRC-TRANSFERPROOF-01
+  type: Procedure
+  names:
+  - 모바일 이체확인증 발급
+  summary: 신한 슈퍼SOL에서 이체결과 조회 후 이체확인증 화면 캡처
+  review_status: reviewed
+  citations:
+  - CIT-P15-01
+links:
+- type: offers
+  from: PRG-YOUTH-01
+  to: SVC-GROWTH-01
+- type: offers
+  from: PRG-YOUTH-01
+  to: SVC-FESTA-01
+- type: offers
+  from: PRG-YOUTH-01
+  to: SVC-JOBCENTER-01
+- type: provides
+  from: PRG-YOUTH-01
+  to: BEN-REWARD-01
+- type: has_procedure
+  from: OBL-PRESELECT-01
+  to: PRC-ACCOUNT-01
+- type: has_step
+  from: PRC-ACCOUNT-01
+  to: STP-ACCOUNT-01
+  props:
+    order: 1
+- type: has_step
+  from: PRC-ACCOUNT-01
+  to: STP-ACCOUNT-02
+  props:
+    order: 2
+- type: has_procedure
+  from: OBL-CASHPROOF-01
+  to: PRC-TRANSFERPROOF-01
+- type: contact_for
+  from: ORG-SHINHANBANK-01
+  to: PRC-ACCOUNT-01
+  props:
+    topic: 계좌 개설
+- type: contact_for
+  from: ORG-SHINHANCARD-01
+  to: PAY-CARD-01
+  props:
+    topic: 카드 발급
+- type: contact_for
+  from: ORG-CALLCENTER-01
+  to: PRG-YOUTH-01
+  props:
+    topic: 기타 문의
+  citations:
+  - CIT-P07-21
+- type: contact_for
+  from: ORG-CALLCENTER-01
+  to: OBL-RECORD-01
+  props:
+    topic: 자기성장기록서
+- type: contact_for
+  from: ORG-CALLCENTER-01
+  to: OBL-LOSSREPORT-01
+  props:
+    topic: 자격 상실
+- type: contact_for
+  from: ORG-CALLCENTER-01
+  to: PRC-EXTENSION-01
+  props:
+    topic: 기록서 기한 연장
+- type: contact_for
+  from: ORG-SMYC-01
+  to: SVC-GROWTH-01
+  props:
+    topic: 성장지원 프로그램
+- type: contact_for
+  from: ORG-JOBCENTER-01
+  to: SVC-JOBCENTER-01
+  props:
+    topic: 취업상담
+- type: scheduled_as
+  from: PRC-ACCOUNT-01
+  to: EVT-MANDATORY-01
