@@ -25,9 +25,11 @@
 - [x] ④ 판정 핸들러 6개(check_eligibility, evaluate_spending, check_loss, calc_employment_bonus, find_round, explain_exceptions)
 - [x] ⑤-1~3 질문 연결 → 판정 → 답변 작성(`rag/`): 이름·별칭 일치 + LLM 구조화 출력(ID 목록 안), run_action(actor=agent), 결론 템플릿 + 보조 설명(반대 결론이면 버림), 판정 불가·연결 실패는 None. 로컬 확인 명령 `python -m app.ontology.rag.ask "질문"`
 - [x] ⑤-4 /chat 연결 — 질문 종류별 담당(사용자 결정 2026-12-02): 판정 질문은 온톨로지만(실패하면 안내 답, RAG로 안 보냄), 정보 질문은 온톨로지 조회(`lookup_objects`, `label_ko`) → 못 찾으면 기존 RAG(정보 모드, 결론 가드), 인사는 일반 답변. `rag/chat.py`, `routes.py`, /health는 ontology_db 기준. 기존 RAG·rules 코드는 남김(⑥ 기준선). ⑤-5 스위치는 쓰지 않음
+- [ ] 공개 배포 시 호출 횟수 제한 검토: `/chat`·`/chat/stream`(질문마다 OpenAI 비용)과 온톨로지 액션 API(호출마다 audit.db에 한 줄, 보존 기간·정리 미정). 로그인 없이도 IP별·전체 한도는 가능, 사용자별 제한은 로그인 도입 여부와 함께 정한다. 보류(2026-12-04)
 - [ ] ⑥ `eval`: 구현 후 로컬에서 실제 LLM으로 평가(기존 RAG·rules 경로와 정확도·위험 허용·결론 바뀜 비교). 지표에 경로별 정확도, RAG로 간 비율, 가드 때문에 안내 답으로 바뀐 비율(RAG 답·조회 객체)을 넣는다. API 비용 문제로 보류(2026-12-03)
 
 ## DONE
+- 2026-12-04 PR #7 자동 리뷰 후속: 서버 시작 시 `ontology.db`가 없으면 경고 로그(`main.py` lifespan, 테스트 `test_startup.py`). 확인만 하고 고치지 않은 것: README에 build_db 단계 있음, 답변기 캐시는 요청마다 DB·카탈로그를 새로 읽어 재빌드가 바로 반영됨, 스트림 오류·IndexMissingError 안내 답 테스트 있음. 판정 API는 공개 책자 정보이고 LLM 비용·개인정보 저장이 없어 인증 없이 둔다. 호출 횟수 제한은 보류(사용자 결정 2026-12-04, 사용자별 제한은 로그인이 있어야 가능)
 - 2026-12-03 main(PR #8 배포 준비 리팩토링) merge: `.gitignore` 충돌은 두 블록 유지. requirements.txt가 지워져 pyproject에 `sqlalchemy>=2.0` 추가(온톨로지 models·loader가 사용). main.py가 import 시점에 Settings()를 만들어 키 없는 환경(CI는 placeholder가 있어 영향 없음)에서 테스트 수집이 실패하므로 conftest에 가짜 `OPENAI_API_KEY` 기본값(setdefault). 판정 1,538건 변화 없음
 - 2026-12-03 문서 개정: `docs/PRD.md`·`docs/architecture.md`·`README.md`에 온톨로지·질문 종류별 담당·상태값 매핑·/health 형식·온톨로지 API·감사 개인정보·빌드 명령 반영
 - 2026-12-03 ⑤-4 질문 종류별 담당(`rag/chat.py`, `routes.py`), 조회 답 결론 가드, 판정 표현 보강. 테스트 `test_ontology_chat.py`·`test_ontology_lookup.py`
