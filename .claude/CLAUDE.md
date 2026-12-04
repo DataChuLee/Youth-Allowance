@@ -6,6 +6,7 @@ AI-Native 개발 하네스 (원본: 바탕화면 `Claude Code setting`). 프로�
 이슈·PR 제목/본문 작성·수정은 `github-writing`의 표현·표·증거 기준을 적용한다.
 화면 캡처·기능 재현 증거는 `qa-evidence` 스킬과 `docs/QA_EVIDENCE.md`를 따른다 (도구: `tools/qa_evidence`). 촬영·검사·업로드 성공을 구분한다.
 의도(자연어·이슈) → `spec`(사람 승인) → `tdd` (+LLM 기능은 `eval`) → `review` → `commit` → `agent-ship`(draft PR)
+- (선택) `spec` 앞: 의도가 막연하면 `interview-me`(진짜 의도 확인), 설계 결정을 굳히려면 사용자가 `/grill-me`. 둘 다 대화형이라 CI에서는 쓰지 않는다 (원본·수정 내역은 각 SKILL.md 끝 Source)
 - 사람 승인 지점: SPEC 승인, PR 머지, 게이트 에스컬레이션(`/gate-reset`)
 - 기능 문서 템플릿: `.claude/templates/`
 - CI 루프 (`.github/workflows/`): 소유자 라벨 `agent:spec` → SPEC 댓글(질문마다 제안) → 소유자 👍 + `agent:build` → `agent/<이슈>-<요약>` draft PR → ci·claude-review → 소유자 `@claude` 댓글 → 수정 (최대 2라운드)
