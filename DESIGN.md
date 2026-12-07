@@ -22,7 +22,7 @@ colors:
 
 typography:
   family: "Pretendard Variable, Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
-  scale: { meta: 13px, body: 15.5px, input: 16px, greeting: 17px, title: 16px }
+  scale: { meta: 13px, small: 15px, body: 16px, lead: 18px }   # 4단계만 쓴다. input·title은 body, greeting은 lead
   weights: { body: 400, label: 600, title: 700 }
   line-height: { body: 1.7, ui: 1.4 }
 ---
@@ -50,7 +50,7 @@ typography:
 │ ┌ 원문 인용 (탭을 열었을 때) ┐                │
 ├ 입력 (아래 고정, 흰 배경, 위 1px 선) ────────┤
 │ [ 질문 입력 (16px)            ] [보내기]    │
-│ 근거의 한계·개인정보 안내 (12.5px, muted)      │
+│ 근거의 한계·개인정보 안내 (13px, muted)      │
 └──────────────────────────────────┘
 ```
 
@@ -63,7 +63,7 @@ typography:
 
 | 상태 | 표시 |
 |---|---|
-| 로딩 | 챗봇 자리에 단계 문구("질문을 분석하고 있습니다" → …). 점 애니메이션은 움직임 줄이기 설정에서 멈춤 |
+| 로딩 | 챗봇 자리에 한 줄 "안내책자에서 근거를 찾고 있습니다". 실제 진행을 모르므로 단계 문구를 만들지 않는다(원칙 4). 점 애니메이션은 움직임 줄이기 설정에서 멈춤 |
 | `blocked_by_policy` | 답변 위 "사용 제한 항목" (danger) |
 | `insufficient_pdf_evidence` | 답변 위 "책자에서 근거를 찾지 못함" (warn) |
 | 연결 실패 | 대화 안 안내 "답변 서버에 연결하지 못했습니다. 잠시 후 다시 보내 주세요." + [다시 보내기] |

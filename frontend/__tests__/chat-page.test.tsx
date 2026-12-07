@@ -47,11 +47,11 @@ test("renders chatbot interface with brand header and greeting", () => {
   expect(screen.queryByText(/AI Assistant/)).not.toBeInTheDocument();
   expect(screen.queryByText("PDF 안내책자 기반 답변")).not.toBeInTheDocument();
   expect(screen.getByLabelText("청년수당 질문")).toBeInTheDocument();
-  expect(screen.getByPlaceholderText("궁금한 점을 입력하세요")).toBeInTheDocument();
+  expect(screen.getByPlaceholderText("예: 월세도 낼 수 있나요?")).toBeInTheDocument();
   for (const question of [
-    "청년수당 사용처 알려줘",
-    "활동기록서는 어떻게 제출해?",
-    "현금 사용 가능해?",
+    "청년수당 사용처를 알려 주세요",
+    "활동기록서는 어떻게 제출하나요?",
+    "현금으로도 사용할 수 있나요?",
   ]) {
     expect(screen.getByRole("button", { name: question })).toBeInTheDocument();
   }
@@ -61,20 +61,17 @@ test("disables input while a request is in flight", () => {
   streamChatMessageMock.mockReturnValue(new Promise(() => {}));
   render(<Page />);
 
-  fireEvent.click(screen.getByText("청년수당 사용처 알려줘"));
+  fireEvent.click(screen.getByText("청년수당 사용처를 알려 주세요"));
 
   expect(streamChatMessageMock).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "질문을 분석하고 있습니다",
-  );
-  expect(screen.queryByText("답변을 생성하는 중입니다.")).not.toBeInTheDocument();
-  expect(screen.queryByText("답변을 정리하는 중입니다.")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("안내책자에서 근거를 찾고 있습니다");
   expect(screen.getByLabelText("청년수당 질문")).toBeDisabled();
   expect(screen.getByRole("button", { name: "보내기" })).toBeDisabled();
-  expect(screen.queryByText("활동기록서는 어떻게 제출해?")).not.toBeInTheDocument();
+  expect(screen.queryByText("활동기록서는 어떻게 제출하나요?")).not.toBeInTheDocument();
 });
 
-test("shows topic-specific loading message for delivery payment questions", () => {
+// 실제 진행과 무관한 단계·키워드 문구를 보이지 않는다 (DESIGN.md 원칙 4)
+test("loading shows one plain message without timed fake stages", () => {
   vi.useFakeTimers();
   streamChatMessageMock.mockReturnValue(new Promise(() => {}));
   render(<Page />);
@@ -84,17 +81,14 @@ test("shows topic-specific loading message for delivery payment questions", () =
   });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
 
-  act(() => {
-    vi.advanceTimersByTime(2000);
-  });
-  act(() => {
-    vi.advanceTimersByTime(3000);
-  });
-
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "안내책자에서 배달앱·식비 결제 기준을 확인 중입니다.",
-  );
-  expect(screen.queryByText("답변을 정리하는 중입니다.")).not.toBeInTheDocument();
+  for (const elapsed of [0, 2000, 3000]) {
+    act(() => {
+      vi.advanceTimersByTime(elapsed);
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(/^안내책자에서 근거를 찾고 있습니다$/);
+  }
+  expect(screen.queryByText(/질문을 분석하고 있습니다/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/배달앱·식비/)).not.toBeInTheDocument();
 });
 
 test("renders assistant answer with source after submit", async () => {
@@ -409,7 +403,7 @@ test("shows the message the server sent when the request fails", async () => {
   );
   render(<Page />);
 
-  await submit("현금 사용 가능해?");
+  await submit("현금으로도 사용할 수 있나요?");
 
   expect(await screen.findByRole("alert")).toHaveTextContent("검색 인덱스가 준비되지 않았습니다.");
   expect(screen.getByRole("button", { name: "다시 보내기" })).toBeInTheDocument();
@@ -456,7 +450,7 @@ test("returns focus to the input after an answer on pointer devices", async () =
   });
   render(<Page />);
 
-  fireEvent.click(screen.getByRole("button", { name: "현금 사용 가능해?" }));
+  fireEvent.click(screen.getByRole("button", { name: "현금으로도 사용할 수 있나요?" }));
 
   await screen.findByText("답변");
   await waitFor(() => expect(screen.getByLabelText("청년수당 질문")).toHaveFocus());
@@ -470,7 +464,7 @@ test("does not pull focus to the input on touch devices", async () => {
   });
   render(<Page />);
 
-  fireEvent.click(screen.getByRole("button", { name: "현금 사용 가능해?" }));
+  fireEvent.click(screen.getByRole("button", { name: "현금으로도 사용할 수 있나요?" }));
 
   await screen.findByText("답변");
   expect(screen.getByLabelText("청년수당 질문")).not.toHaveFocus();
@@ -481,7 +475,7 @@ test("moves focus to the retry button after a failure on pointer devices", async
   streamChatMessageMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
   render(<Page />);
 
-  fireEvent.click(screen.getByRole("button", { name: "현금 사용 가능해?" }));
+  fireEvent.click(screen.getByRole("button", { name: "현금으로도 사용할 수 있나요?" }));
 
   await screen.findByRole("alert");
   await waitFor(() => expect(screen.getByRole("button", { name: "다시 보내기" })).toHaveFocus());
@@ -502,7 +496,7 @@ test("explains a connection failure and resends the same question once", async (
     });
   render(<Page />);
 
-  fireEvent.click(screen.getByRole("button", { name: "현금 사용 가능해?" }));
+  fireEvent.click(screen.getByRole("button", { name: "현금으로도 사용할 수 있나요?" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "답변 서버에 연결하지 못했습니다. 잠시 후 다시 보내 주세요.",
@@ -513,9 +507,9 @@ test("explains a connection failure and resends the same question once", async (
 
   expect(await screen.findByText("다시 받은 답변")).toBeInTheDocument();
   expect(streamChatMessageMock).toHaveBeenCalledTimes(2);
-  expect(streamChatMessageMock.mock.calls[1][0]).toBe("현금 사용 가능해?");
+  expect(streamChatMessageMock.mock.calls[1][0]).toBe("현금으로도 사용할 수 있나요?");
   expect(streamChatMessageMock.mock.calls[1][2]?.history).toEqual([]);
-  expect(screen.getAllByText("현금 사용 가능해?")).toHaveLength(1);
+  expect(screen.getAllByText("현금으로도 사용할 수 있나요?")).toHaveLength(1);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 

@@ -25,7 +25,7 @@ export function ChatInput({
         aria-describedby="question-input-note"
         disabled={disabled}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="궁금한 점을 입력하세요"
+        placeholder="예: 월세도 낼 수 있나요?"
         value={value}
       />
       <button disabled={disabled} type="submit">

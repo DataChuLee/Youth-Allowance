@@ -16,6 +16,11 @@
   --danger-soft: #fdecea;
   --warn: #8a5a00;
   --warn-soft: #fff4dc;
+  /* 글자 크기 4단계: 보조(메타·안내) / 작은 본문(버튼·인용) / 본문·입력 / 인사 */
+  --text-meta: 13px;
+  --text-small: 15px;
+  --text-body: 16px;
+  --text-lead: 18px;
   --column: 760px;
   --gutter: 20px;
   font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo",
@@ -37,7 +42,7 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
-  font-size: 15.5px;
+  font-size: var(--text-body);
   line-height: 1.7;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -91,14 +96,14 @@ input {
 
 .app-title h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
 .app-title p {
   margin: 0;
   color: var(--ink-muted);
-  font-size: 13px;
+  font-size: var(--text-meta);
 }
 
 /* 대화: 왼쪽 정렬 한 기둥. 챗봇은 꾸밈 없는 본문, 사용자는 보라 말풍선.
@@ -138,7 +143,7 @@ input {
 
 .greeting > p {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-lead);
   font-weight: 500;
   line-height: 1.6;
 }
@@ -156,7 +161,7 @@ input {
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 500;
   line-height: 1.4;
   text-align: left;
@@ -200,7 +205,7 @@ input {
   margin: 0 0 8px;
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--text-meta);
   font-weight: 600;
   line-height: 1.5;
 }
@@ -233,7 +238,7 @@ input {
   border-radius: 0 6px 6px 0;
   background: var(--brand-mint-soft);
   color: var(--brand-brown);
-  font-size: 13.5px;
+  font-size: var(--text-meta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.6;
@@ -259,7 +264,7 @@ input {
 .source-panel-title {
   margin: 0 0 4px;
   color: var(--ink-muted);
-  font-size: 13px;
+  font-size: var(--text-meta);
   font-weight: 600;
 }
 
@@ -267,7 +272,7 @@ input {
   margin: 0;
   padding: 6px 0;
   color: var(--ink-secondary);
-  font-size: 14.5px;
+  font-size: var(--text-small);
   line-height: 1.65;
 }
 
@@ -286,7 +291,7 @@ input {
   border-radius: 8px;
   background: var(--surface);
   color: var(--brand-violet-strong);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
   cursor: pointer;
 }
@@ -295,14 +300,10 @@ input {
 .loading-content p {
   margin: 0;
   color: var(--ink-muted);
-  font-size: 14.5px;
+  font-size: var(--text-small);
 }
 
-.loading-stage-done {
-  margin-bottom: 2px;
-}
-
-.loading-current {
+.loading-content {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -355,7 +356,7 @@ input {
   max-width: calc(var(--column) - 2 * var(--gutter));
   margin: 8px auto 0;
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: var(--text-meta);
   line-height: 1.5;
 }
 
@@ -367,7 +368,7 @@ input {
   border-radius: 10px;
   background: var(--canvas);
   color: var(--ink);
-  font-size: 16px; /* 16px 미만이면 iOS가 입력 시 화면을 확대한다 */
+  font-size: var(--text-body); /* 16px 미만이면 iOS가 입력 시 화면을 확대한다 */
 }
 
 .chat-input input::placeholder {
@@ -388,7 +389,7 @@ input {
   border-radius: 10px;
   background: var(--brand-violet);
   color: #ffffff;
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 600;
   cursor: pointer;
 }
