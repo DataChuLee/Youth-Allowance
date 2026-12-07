@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import Page from "../app/page";
+import Page from "../app/chat/page";
 import { ApiError, streamChatMessage } from "../lib/api";
 
 vi.mock("../lib/api", async (importOriginal) => ({
@@ -26,7 +26,7 @@ afterEach(() => {
 test("renders chatbot interface with brand header and greeting", () => {
   render(<Page />);
 
-  expect(screen.getByRole("img", { name: "청년몽땅정보통" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "청년몽땅정보통 소개로" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "청년수당 상담" })).toBeInTheDocument();
   expect(screen.getByText("2026 참여자 안내책자 기준")).toBeInTheDocument();
   expect(
@@ -55,6 +55,17 @@ test("renders chatbot interface with brand header and greeting", () => {
   ]) {
     expect(screen.getByRole("button", { name: question })).toBeInTheDocument();
   }
+});
+
+test("chat header logo links back to the introduction page", () => {
+  render(<Page />);
+
+  expect(screen.getByRole("link", { name: "청년몽땅정보통 소개로" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  // 서비스 이름(h1)은 링크 밖에 둔다
+  expect(screen.getByRole("heading", { level: 1, name: "청년수당 상담" }).closest("a")).toBeNull();
 });
 
 test("disables input while a request is in flight", () => {
