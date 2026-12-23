@@ -30,7 +30,7 @@ flowchart LR
     Frontend -->|POST /api/v1/chat or /api/v1/chat/stream| Backend[FastAPI Backend]
     Frontend -->|GET /health| Backend
 
-    Backend --> Router[Chat Router rag/chat.py]
+    Backend --> Router[Chat Router chat/routing.py]
     Router --> Answerer[OntologyAnswerer]
     Answerer --> Layer[Ontology Layer]
     Layer --> OntoDB[(ontology.db)]
@@ -202,7 +202,12 @@ LLM evidence grader는 다음 구조를 반환한다.
 
 ## 6. 백엔드 책임
 
-백엔드는 작은 모듈 단위로 책임을 나눈다.
+백엔드는 작은 모듈 단위로 책임을 나눈다. 큰 의존 방향은 `api → chat → ontology·graph`, `graph → rag → core`이고, 하위 폴더가 상위 폴더를 import하지 않는지 `backend/tests/test_architecture.py`가 검사한다. 평가 기준선인 `rules`는 `graph`가 import한다. 응답 스키마(`api/schemas.py`)는 여러 모듈이 함께 쓴다.
+
+### `chat`
+
+- 질문을 일반 대화·온톨로지·RAG로 나눈다(`routing.py`).
+- RAG 답에 결론 가드를 적용하고, 필요하면 안내 답으로 바꾼다.
 
 ### `ontology`
 
@@ -213,7 +218,7 @@ LLM evidence grader는 다음 구조를 반환한다.
 | `layer.py` | `OntologyLayer`: 읽기 전용 연결, 메타데이터로만 조회·액션 실행, 감사 기록 |
 | `api.py` | 범용 API 3개(`/api/v1/ontology/types`·`objects/{type}`·`actions/{action}`) |
 | `handlers/` | 판정 6개(자격·지출·상실·성공금·회차·예외) + 조회. 객체 ID·기준값은 코드에 두지 않는다 |
-| `rag/` | 연결(`linker`), 답변(`answer`: 결론 템플릿·결론 가드), 답변기(`service`), 챗봇 라우터(`chat`), 로컬 CLI(`ask`) |
+| `rag/` | 연결(`linker`), 답변(`answer`: 결론 템플릿·결론 가드), 답변기(`service`), 로컬 CLI(`ask`) |
 
 ### `indexing`
 
@@ -230,6 +235,7 @@ LLM evidence grader는 다음 구조를 반환한다.
 - 답변 프롬프트를 정의한다.
 - 검색된 문서를 프론트엔드에 표시 가능한 source 객체로 정규화한다.
 - top-k 같은 RAG 설정을 관리한다.
+- 단계 사이에 주고받는 타입(`models.py`)과 Redis 검색 결과 캐시(`cache.py`)를 둔다.
 
 ### `graph`
 
@@ -351,6 +357,7 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 backend/
   app/
     api/
+    chat/
     graph/
     indexing/
     rag/
