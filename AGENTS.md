@@ -2,43 +2,68 @@
 
 ## 프로젝트 구조 및 모듈 구성
 
-이 저장소는 현재 로컬 Youth Allowance RAG 챗봇 MVP를 위한 기획 문서를 중심으로 구성되어 있습니다.
+이 저장소는 청년수당 안내책자를 근거로 답하는 챗봇입니다. FastAPI 백엔드와 Next.js 프론트엔드로 구성됩니다. 판정 질문은 온톨로지로만 답하고, 정보 질문은 온톨로지 조회를 먼저 한 뒤 PDF RAG가 보완합니다.
 
-- `README.md`는 프로젝트 진입 문서입니다.
+- `README.md`는 실행 방법, 환경 변수, API 계약을 담은 프로젝트 진입 문서입니다.
 - `docs/PRD.md`는 제품 범위, API 동작, 성공 기준, 수동 검증 질문을 정의합니다.
-- `docs/architecture.md`는 예정된 FastAPI 백엔드, Next.js 프론트엔드, LangChain/LangGraph 워크플로, FAISS + BM25 검색, 계약을 설명합니다.
+- `docs/architecture.md`는 시스템 구조, 질문 종류별 라우팅, RAG 흐름, API 계약을 설명합니다.
+- 기능 폴더의 `SPEC.md`, `CLAUDE.md`, `TODO.md`는 그 기능의 요구사항, 구성, 남은 일을 기록합니다(있는 폴더만).
+- `.claude/CLAUDE.md`는 에이전트 작업 흐름과 훅이 강제하는 검사를 설명합니다.
 - `Data/`에는 원본 PDF와 인덱싱 입력인 Upstage OCR 결과(`upstage_youth_allowance_parse.jsonl`)가 들어갑니다. Git에서 무시되며 커밋하면 안 됩니다.
 - `.env`와 `venv/`는 로컬 전용이며 Git에서 무시됩니다.
+- FAISS 인덱스(`backend/faiss_rag_final/`), 온톨로지 DB(`backend/ontology.db`), 감사 DB(`backend/audit.db`)는 로컬에서 생성하며 Git에서 무시됩니다.
 
-구현을 시작하면 문서화된 구조를 따르세요.
+새 코드는 아래 구조를 따르세요.
 
 ```text
-backend/app/{api,graph,indexing,rag,core}/
-backend/faiss_rag_final/
-frontend/
-docs/
+backend/app/
+  api/        # 라우터, 요청·응답 스키마
+  core/       # 설정, 캐시, 오류
+  graph/      # LangGraph RAG 워크플로
+  indexing/   # OCR 결과 청킹, FAISS 인덱스 생성
+  ontology/   # 정책 규칙 데이터(YAML), 판정 핸들러, 챗봇 라우팅
+  rag/        # 검색, 근거 판단, 답변 생성
+  rules/      # 이전 규칙 계층(챗봇에서는 쓰지 않음, 평가용)
+backend/tests/       # 백엔드 테스트
+backend/benchmarks/  # 평가 데이터셋, 실행 도구, 결과 보고서
+frontend/            # app/, components/, lib/, __tests__/
+tools/               # 화면 증거 촬영 도구(qa_evidence)
+docs/                # PRD, 아키텍처, QA 증거 안내
 ```
 
 ## 빌드, 테스트, 개발 명령
 
-아직 실행 가능한 앱 코드, 패키지 매니페스트, 테스트 설정은 체크인되어 있지 않습니다. 앱 코드가 추가되면 이 섹션을 실제 명령으로 교체하고 `README.md`에도 동일하게 반영하세요.
+가상환경을 켠 상태를 기준으로 합니다. Windows에서 켜지 않았다면 `python` 대신 루트에서는 `venv/Scripts/python.exe`, `backend/`에서는 `../venv/Scripts/python.exe`를 쓰세요. 명령을 바꾸면 이 섹션과 `README.md`를 함께 고치세요.
 
-아키텍처 기준 예상 명령은 다음과 같습니다.
+저장소 루트에서 실행합니다.
 
 - `python -m venv venv`: 로컬 Python 환경을 생성합니다.
-- `pip install -e ./backend`: 백엔드 의존성을 `backend/pyproject.toml` 기준으로 설치합니다.
-- `pytest`: 테스트가 추가되면 백엔드 테스트를 실행합니다.
-- `npm install`, `npm run dev`: `frontend/package.json`이 생기면 프론트엔드 의존성을 설치하고 개발 서버를 실행합니다.
+- `python -m pip install -e ./backend`: 백엔드 의존성을 `backend/pyproject.toml` 기준으로 설치합니다.
+- `python -m pytest backend/tests -q`: 백엔드 테스트를 실행합니다.
+
+`backend/`에서 실행합니다.
+
+- `python -m app.ontology.build_db`: 온톨로지 DB를 만듭니다.
+- `python -m app.indexing.index_pdf`: FAISS 인덱스를 만듭니다. `Data/`의 OCR 결과와 OpenAI 키가 필요합니다.
+- `python -m uvicorn app.main:app --reload --port 8000`: 백엔드 서버를 실행합니다.
+
+`frontend/`에서 실행합니다.
+
+- `npm ci`: `package-lock.json` 기준으로 의존성을 설치합니다.
+- `npm test`, `npm run build`: 테스트와 빌드를 실행합니다.
+- `npm run dev`: 개발 서버를 `http://localhost:3001`에서 실행합니다.
+
+PR과 `main` push에서는 `.github/workflows/ci.yml`이 백엔드·프론트엔드·하네스 테스트를 실행합니다.
 
 ## 코딩 스타일 및 명명 규칙
 
-`api`, `graph`, `indexing`, `rag`, `core`처럼 아키텍처 경계에 맞춘 작은 모듈을 사용하세요. 문서화된 LangGraph 워크플로와 맞도록 `retrieve_pdf`, `assess_evidence`, `generate_answer` 같은 이름을 선호합니다. API 스키마는 `question`, `answer`, `sources`, `status`, `needs_external_search`를 중심으로 안정적으로 유지하세요.
+`api`, `core`, `graph`, `indexing`, `ontology`, `rag`처럼 아키텍처 경계에 맞춘 작은 모듈을 사용하세요. 문서화된 LangGraph 워크플로와 맞도록 `retrieve_pdf`, `assess_evidence`, `generate_answer` 같은 이름을 선호합니다. API 스키마는 요청의 `question`, `thread_id`, `history`와 응답의 `answer`, `sources`, `status`, `needs_external_search`, `intent`를 중심으로 안정적으로 유지하세요.
 
-Python은 4칸 들여쓰기, 공개 함수 타입 힌트, 요청/응답 계약을 위한 Pydantic 모델을 사용합니다. TypeScript/React는 `ChatPage`, `SourceList` 같은 PascalCase 컴포넌트명과 camelCase 변수를 사용합니다.
+Python은 4칸 들여쓰기, 공개 함수 타입 힌트, 요청/응답 계약을 위한 Pydantic 모델을 사용합니다. TypeScript/React는 `MessageList`, `SourceList` 같은 PascalCase 컴포넌트명과 camelCase 변수를 사용합니다.
 
-클래스 기반 객체지향만 고집하지 말고, 클래스와 함수형 스타일을 목적에 맞게 함께 사용하세요. 임베딩 모델, 벡터 인덱스, DB/LLM 클라이언트, 검색기, RAG 워크플로처럼 상태나 외부 리소스를 오래 들고 있어야 하는 구성요소는 `PDFIndexer`, `VectorRetriever`, `HNSWRAG`, `RAGWorkflow`, `AnswerGenerator` 같은 클래스로 캡슐화합니다. 클래스의 공개 메서드는 작고 의도가 드러나야 하며, 내부 상태 변경은 필요한 범위로 제한하세요.
+클래스 기반 객체지향만 고집하지 말고, 클래스와 함수형 스타일을 목적에 맞게 함께 사용하세요. 임베딩 모델, 벡터 인덱스, DB/LLM 클라이언트, 검색기처럼 상태나 외부 리소스를 오래 들고 있어야 하는 구성요소는 `HybridRRFRetriever`, `OntologyLayer`, `OntologyAnswerer` 같은 클래스로 캡슐화합니다. 클래스의 공개 메서드는 작고 의도가 드러나야 하며, 내부 상태 변경은 필요한 범위로 제한하세요.
 
-텍스트 정제, 청크 분할, 메타데이터 변환, 검색 결과 점수 계산, 근거 충분성 판단, 프롬프트 문자열 생성, API 응답 포맷 변환처럼 입력과 출력이 명확한 로직은 가능한 한 순수 함수로 구현하세요. 예: `split_text`, `normalize_metadata`, `assess_evidence`, `format_sources`, `build_rag_prompt`. 순수 함수는 숨겨진 공유 상태에 의존하지 말고, 필요한 값은 인자로 받고 결과는 반환값으로 돌려줍니다.
+텍스트 정제, 청크 분할, 메타데이터 변환, 검색 결과 점수 계산, 근거 충분성 판단, 프롬프트 문자열 생성, API 응답 포맷 변환처럼 입력과 출력이 명확한 로직은 가능한 한 순수 함수로 구현하세요. 예: `chunk_page`, `rrf_merge_documents`, `document_to_source`, `build_pdf_answer_messages`. 순수 함수는 숨겨진 공유 상태에 의존하지 말고, 필요한 값은 인자로 받고 결과는 반환값으로 돌려줍니다.
 
 코드 작성 시 복잡한 로직, 비즈니스 규칙, 예외 처리에는 이해하기 쉬운 한글 주석을 작성하세요. 특히 RAG 판단 기준, 프롬프트 제약, PDF 근거 부족 처리처럼 프로젝트 도메인 맥락이 필요한 부분은 의도를 남기세요. 단순한 대입이나 함수명만으로 의미가 명확한 코드는 주석 처리하지 마세요.
 
@@ -48,13 +73,13 @@ Python은 4칸 들여쓰기, 공개 함수 타입 힌트, 요청/응답 계약�
 
 ## 테스트 지침
 
-테스트는 구현 옆이나 최상위 `tests/` 디렉터리에 추가하세요. 백엔드 테스트는 PDF 인덱싱 실패, `/health`, `/chat`, `index_missing`, `answered_from_pdf`, `insufficient_pdf_evidence`를 다뤄야 합니다. 프론트엔드는 빠른 질문 버튼, 로딩 상태, 출처 렌더링, 백엔드 오류 상태를 확인하세요.
+백엔드 테스트는 `backend/tests/`, 프론트엔드 테스트는 `frontend/__tests__/`에 추가하세요. 도구·하네스·벤치마크 테스트는 각 폴더의 기존 위치를 따르고, 실행 명령은 도구·하네스는 `.claude/CLAUDE.md`, 벤치마크는 `backend/benchmarks/README.md`를 참고하세요. 백엔드 테스트는 PDF 인덱싱 실패, `/health`, `/api/v1/chat`, `/api/v1/chat/stream`, 온톨로지 판정·조회, 응답 상태(`general_answer`, `answered_from_pdf`, `insufficient_pdf_evidence`, `blocked_by_policy`), FAISS 인덱스가 없을 때의 안내 답을 다뤄야 합니다. 프론트엔드는 빠른 질문 버튼, 로딩 상태, 출처 렌더링, 백엔드 오류 상태를 확인하세요.
 
-테스트 이름은 동작을 설명하도록 작성합니다. 예: `test_chat_returns_insufficient_evidence_when_no_sources`.
+테스트 이름은 동작을 설명하도록 작성합니다. 예: `test_chat_rag_index_missing_returns_guidance`.
 
 ## 커밋 및 풀 리퀘스트 지침
 
-커밋은 추가한 파일을 기준으로 가능한 한 분리하세요. 새 파일이 여러 개 추가되면 각 파일 또는 밀접하게 연결된 파일 묶음별로 별도 커밋을 만듭니다. 커밋 메시지는 파일명만 쓰지 말고 “무엇을 추가했는지”가 드러나는 짧은 명령형 문장을 사용하세요. 예: `Add PRD for RAG chatbot scope`, `Add chat API endpoint`, `Add PDF indexing workflow`.
+커밋은 추가한 파일을 기준으로 가능한 한 분리하세요. 새 파일이 여러 개 추가되면 각 파일 또는 밀접하게 연결된 파일 묶음별로 별도 커밋을 만듭니다. 커밋 메시지는 파일명만 쓰지 말고 “무엇을 바꿨는지”가 드러나도록 `종류(범위): 설명` 형식으로 짧게 쓰세요. 종류는 `feat`, `fix`, `refactor`, `test`, `docs`, `chore`를 사용합니다. 예: `feat(rag): swap retrieved chunks for parent sections`, `docs(ontology): 판정 API 공개 유지 기록`.
 
 기본 흐름은 `git add` → `git commit` → `git push` → PR 생성 → 리뷰/수정 → merge입니다. PR은 GitHub에 브랜치를 push한 뒤 생성합니다.
 
