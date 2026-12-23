@@ -170,7 +170,7 @@ def test_service_dependencies_use_llm_steps(factories, monkeypatch, rules_enable
     monkeypatch.setattr(workflow, "grade_pdf_evidence", lambda q, docs, settings: ("graded", q, docs, settings))
     monkeypatch.setattr(workflow, "retrieve_pdf_documents_with_ensemble", lambda q, settings: ("found", q, settings))
 
-    resolved = resolve_chat_graph_dependencies("질문", settings=settings)
+    resolved = resolve_chat_graph_dependencies(settings=settings)
 
     assert resolved.classify_intent is factories["create_intent_classifier"]
     assert resolved.plan_search_queries("질문") == ["planned", "질문", settings]
@@ -185,7 +185,6 @@ def test_service_dependencies_use_llm_steps(factories, monkeypatch, rules_enable
 @pytest.mark.parametrize(("app_env", "inject"), [("test", False), ("test", True), ("development", True)])
 def test_offline_dependencies_do_not_use_llm_steps(factories, app_env, inject) -> None:
     resolved = resolve_chat_graph_dependencies(
-        "질문",
         settings=make_settings(app_env, rules_enabled=True),
         retrieve_documents=retrieve() if inject else None,
     )

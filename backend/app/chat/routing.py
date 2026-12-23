@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 
 from app.api.schemas import ChatResponse
 from app.core.errors import IndexMissingError
-from app.graph.workflow import PreparedChatStream, _augment_question_with_history
+from app.graph.workflow import PreparedChatStream, augment_question_with_history
 from app.ontology.rag.answer import VERDICT_PHRASE, OntologyAnswer
 from app.rag.generation import build_general_answer
 from app.rag.models import IntentDecision
@@ -60,7 +60,7 @@ def _route(question: str, history: list[dict], *, answerer, classify_intent: Cla
     """('general'|'ontology'|'rag', 응답 또는 온톨로지 답)."""
     if _is_general(question, classify_intent):
         return "general", _general(question)
-    answer = answerer.answer(question, link_text=_augment_question_with_history(question, history))
+    answer = answerer.answer(question, link_text=augment_question_with_history(question, history))
     if answer.kind == "defer_to_rag":
         return "rag", answer
     return "ontology", to_chat_response(answer)
