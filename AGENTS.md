@@ -53,7 +53,7 @@ docs/                # PRD, 아키텍처, QA 증거 안내
 - `npm test`, `npm run build`: 테스트와 빌드를 실행합니다.
 - `npm run dev`: 개발 서버를 `http://localhost:3001`에서 실행합니다.
 
-PR과 `main` push에서는 `.github/workflows/ci.yml`이 백엔드·프론트엔드·하네스 테스트를 실행합니다.
+PR과 `main` push에서는 `.github/workflows/ci.yml`이 백엔드·프론트엔드·하네스·QA 도구 테스트를 실행합니다.
 
 ## 코딩 스타일 및 명명 규칙
 
