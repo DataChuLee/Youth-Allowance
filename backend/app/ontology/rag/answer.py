@@ -198,7 +198,7 @@ def _format_value(value) -> str:
     return ", ".join(str(v) for v in value) if isinstance(value, list) else str(value)
 
 
-# 판정 결론 표현. RAG 답 가드(chat.py)와 조회 답 가드가 같은 기준을 쓴다.
+# 판정 결론 표현. RAG 답 가드(app/chat/routing.py)와 조회 답 가드가 같은 기준을 쓴다.
 # 절차·서류 문장("결제한 내역", "확인할 수 없는", "~할 수 있습니다")은 막지 않고, 쓰기·결제 동사와 붙은 경우만 판정으로 본다.
 _SPEND_VERB = r"(사용|쓸|쓰실|구매|구입|결제|살|사실|낼|내실|지출)(하실|할)?\s?수\s?"
 VERDICT_PHRASE = re.compile(

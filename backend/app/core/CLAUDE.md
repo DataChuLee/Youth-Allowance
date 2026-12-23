@@ -1,11 +1,11 @@
 # core
 
 ## 목적 / 역할
-> 설정(`config.py`), Redis 쿼리 캐시(`cache.py`), 앱 오류 타입(`errors.py`).
+> 설정(`config.py`), 앱 오류 타입(`errors.py`).
 
 ## 의존성 / 연관 모듈
-- 의존: pydantic-settings, redis
-- 사용됨: `app.main`, `app.api`, `app.graph`, `app.rag`
+- 의존: pydantic-settings
+- 사용됨: `app.main`과 나머지 `app` 하위 폴더 전체
 
 ## 기술 결정 사항
 - `get_settings()`는 `lru_cache`라 import 시점에 부르지 않는다. 테스트가 바꾼 환경변수가 반영되지 않기 때문이다. `main.py`의 CORS는 `Settings()`를 새로 만들어 읽는다.

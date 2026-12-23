@@ -5,7 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 
 from app.core.config import Settings, get_settings
-from app.graph.state import PolicyBlocker
+from app.rag.models import PolicyBlocker
 from app.rag.prompts import BLOCKER_CHECK_SYSTEM_PROMPT, BLOCKER_CHECK_USER_PROMPT
 
 ConfirmBlockers = Callable[[str, list[PolicyBlocker]], list[PolicyBlocker]]

@@ -1,12 +1,13 @@
 from langchain_core.documents import Document
 
 from app.core.errors import IndexMissingError
-from app.graph.state import GraphState, RetrievedDocument
+from app.graph.state import GraphState
 from app.graph.workflow import (
     assess_evidence,
     fallback_no_answer,
     run_chat_graph,
 )
+from app.rag.models import RetrievedDocument
 from app.rag.retrieval import RetrievalUnavailableError
 
 

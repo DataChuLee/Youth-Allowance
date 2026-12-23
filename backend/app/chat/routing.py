@@ -12,10 +12,10 @@ from collections.abc import Callable, Iterator
 
 from app.api.schemas import ChatResponse
 from app.core.errors import IndexMissingError
-from app.graph.state import IntentDecision
 from app.graph.workflow import PreparedChatStream, _augment_question_with_history
 from app.ontology.rag.answer import VERDICT_PHRASE, OntologyAnswer
 from app.rag.generation import build_general_answer
+from app.rag.models import IntentDecision
 
 ClassifyIntent = Callable[[str], IntentDecision]
 RagChat = Callable[[str, list[dict]], ChatResponse]

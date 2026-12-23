@@ -1,10 +1,10 @@
 from langchain_core.documents import Document
 
-from app.graph.state import EvidenceDecision, IntentDecision, PolicyBlocker, RetrievedDocument
 from app.graph.workflow import run_chat_graph
 from app.rag.blocker_check import select_confirmed_blockers
 from app.rag.evidence import grade_evidence
 from app.rag.intent import normalize_intent_decision
+from app.rag.models import EvidenceDecision, IntentDecision, PolicyBlocker, RetrievedDocument
 from app.rag.policy import build_policy_evidence_queries
 from app.rag.query_planner import QueryPlan, build_search_queries
 from app.rag.retrieval import retrieve_with_queries
@@ -294,7 +294,7 @@ def test_select_confirmed_blockers_keeps_blockers_unless_explicitly_dismissed() 
 
 
 def test_run_chat_graph_answers_when_confirmer_dismisses_keyword_blocker(monkeypatch) -> None:
-    from app.core.cache import DisabledQueryCache
+    from app.rag.cache import DisabledQueryCache
 
     monkeypatch.setattr("app.graph.workflow.get_query_cache", lambda: DisabledQueryCache())
     document = make_retrieved_document(

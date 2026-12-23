@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 from langchain_core.documents import Document
 
-from app.graph.state import EvidenceDecision, PolicyBlocker, PolicyDecision
+from app.rag.models import EvidenceDecision, PolicyBlocker, PolicyDecision
 
 FOOD_DELIVERY_TERMS = ("배달", "배달앱", "배달의민족", "배민", "음식 주문", "음식 배달")
 STUDY_DEVICE_TERMS = ("키보드", "아이패드", "iPad", "태블릿", "태블릿 PC", "노트북", "의자", "전자기기")

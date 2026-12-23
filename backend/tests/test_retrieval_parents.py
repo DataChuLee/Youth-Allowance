@@ -1,6 +1,6 @@
 from langchain_core.documents import Document
 
-from app.graph.state import RetrievedDocument
+from app.rag.models import RetrievedDocument
 from app.rag.retrieval import expand_to_parent, retrieve_with_queries
 
 

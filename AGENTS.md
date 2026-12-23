@@ -18,11 +18,12 @@
 ```text
 backend/app/
   api/        # 라우터, 요청·응답 스키마
-  core/       # 설정, 캐시, 오류
+  chat/       # 질문 종류별 라우팅(온톨로지·RAG 조정)
+  core/       # 설정, 오류
   graph/      # LangGraph RAG 워크플로
   indexing/   # OCR 결과 청킹, FAISS 인덱스 생성
-  ontology/   # 정책 규칙 데이터(YAML), 판정 핸들러, 챗봇 라우팅
-  rag/        # 검색, 근거 판단, 답변 생성
+  ontology/   # 정책 규칙 데이터(YAML), 판정 핸들러, 질문 연결·답변
+  rag/        # 검색, 검색 결과 캐시, 근거 판단, 답변 생성
   rules/      # 이전 규칙 계층(챗봇에서는 쓰지 않음, 평가용)
 backend/tests/       # 백엔드 테스트
 backend/benchmarks/  # 평가 데이터셋, 실행 도구, 결과 보고서

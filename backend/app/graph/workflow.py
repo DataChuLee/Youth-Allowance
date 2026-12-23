@@ -6,11 +6,11 @@ from langchain_core.documents import Document
 from langgraph.graph import END, StateGraph
 
 from app.api.schemas import ChatResponse, Source
-from app.core.cache import get_query_cache
 from app.core.config import Settings, get_settings
 from app.core.errors import IndexMissingError
-from app.graph.state import EvidenceDecision, GraphState, IntentDecision
+from app.graph.state import GraphState
 from app.rag.blocker_check import ConfirmBlockers, create_blocker_confirmer
+from app.rag.cache import get_query_cache
 from app.rag.evidence import GradeEvidence, grade_evidence as grade_pdf_evidence
 from app.rag.generation import (
     build_blocked_answer,
@@ -22,6 +22,7 @@ from app.rag.generation import (
     stream_policy_context_answer,
 )
 from app.rag.intent import ClassifyIntent, create_intent_classifier, normalize_intent_decision
+from app.rag.models import EvidenceDecision, IntentDecision
 from app.rag.policy import build_policy_evidence_queries, resolve_policy_decision
 from app.rag.query_planner import build_search_queries
 from app.rag.retrieval import (

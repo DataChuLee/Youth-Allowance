@@ -170,6 +170,7 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 backend/
   app/
     api/
+    chat/       # 질문 종류별 라우팅
     core/
     graph/
     indexing/

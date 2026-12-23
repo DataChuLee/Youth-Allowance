@@ -2,6 +2,7 @@
 
 ## 결정 사항
 
+- 단계 사이에 주고받는 타입은 `rag/models.py`, 검색 결과 캐시는 `rag/cache.py`에 둔다(2026-12-23). `graph`와 서로 import하던 순환을 끊기 위해서다.
 - 채팅 그래프는 FAISS + BM25(RRF) 검색 결과를 먼저 가져온 뒤, 최소 similarity 기준을 통과한 PDF 청크만 LLM 답변 생성에 전달한다.
 - 인덱스가 없거나 PDF 근거가 약하면 기존 fallback 응답을 유지한다.
 - LLM 답변 생성 프롬프트는 PDF 근거만 사용하도록 제한한다.
