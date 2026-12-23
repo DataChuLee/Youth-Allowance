@@ -1,11 +1,9 @@
 from collections.abc import Callable
 
-from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
+from app.rag.llm import create_json_chain
 from app.rag.prompts import QUERY_PLANNER_SYSTEM_PROMPT, QUERY_PLANNER_USER_PROMPT
 
 
@@ -25,18 +23,12 @@ def normalize_query(query: object) -> str:
 
 def create_query_planner(settings: Settings | None = None) -> PlanQuery:
     resolved_settings = settings or get_settings()
-    llm = ChatOpenAI(
-        api_key=resolved_settings.openai_api_key,
-        model=resolved_settings.openai_chat_model,
-        temperature=0,
+    chain = create_json_chain(
+        resolved_settings,
+        resolved_settings.openai_chat_model,
+        QUERY_PLANNER_SYSTEM_PROMPT,
+        QUERY_PLANNER_USER_PROMPT,
     )
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", QUERY_PLANNER_SYSTEM_PROMPT),
-            ("human", QUERY_PLANNER_USER_PROMPT),
-        ]
-    )
-    chain = prompt | llm | JsonOutputParser()
 
     def plan_query(question: str) -> QueryPlan:
         return QueryPlan.model_validate(chain.invoke({"question": question}))

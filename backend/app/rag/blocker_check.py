@@ -1,10 +1,7 @@
 from collections.abc import Callable
 
-from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
-
 from app.core.config import Settings, get_settings
+from app.rag.llm import create_json_chain
 from app.rag.models import PolicyBlocker
 from app.rag.prompts import BLOCKER_CHECK_SYSTEM_PROMPT, BLOCKER_CHECK_USER_PROMPT
 
@@ -36,18 +33,12 @@ def format_blocker_candidates(blockers: list[PolicyBlocker]) -> str:
 
 def create_blocker_confirmer(settings: Settings | None = None) -> ConfirmBlockers:
     resolved_settings = settings or get_settings()
-    llm = ChatOpenAI(
-        api_key=resolved_settings.openai_api_key,
-        model=resolved_settings.openai_blocker_check_model,
-        temperature=0,
+    chain = create_json_chain(
+        resolved_settings,
+        resolved_settings.openai_blocker_check_model,
+        BLOCKER_CHECK_SYSTEM_PROMPT,
+        BLOCKER_CHECK_USER_PROMPT,
     )
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", BLOCKER_CHECK_SYSTEM_PROMPT),
-            ("human", BLOCKER_CHECK_USER_PROMPT),
-        ]
-    )
-    chain = prompt | llm | JsonOutputParser()
 
     def confirm(question: str, blockers: list[PolicyBlocker]) -> list[PolicyBlocker]:
         if not blockers:
