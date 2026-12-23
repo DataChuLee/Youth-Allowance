@@ -46,9 +46,12 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            backend/constraints.txt
 
       - name: Install backend dependencies
-        run: python -m pip install -e ./backend
+        run: python -m pip install -e ./backend -c backend/constraints.txt
 
       - name: Run backend tests
         run: python -m pytest backend/tests -q
@@ -107,7 +110,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install harness test dependencies
-        run: python -m pip install pytest pyyaml
+        run: python -m pip install pytest pyyaml -c backend/constraints.txt
 
       # guard·gate가 깨지면 로컬·CI 에이전트의 모든 도구가 막힌다
       - name: Run harness tests

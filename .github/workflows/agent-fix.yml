@@ -60,7 +60,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: 의존성 (게이트 훅이 backend pytest를 실행, 기본 브랜치 기준)
-        run: env -u GH_TOKEN python -m pip install -e ./backend pyyaml
+        run: env -u GH_TOKEN python -m pip install -e ./backend pyyaml -c backend/constraints.txt
       - name: PR 브랜치로 전환
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         with:
