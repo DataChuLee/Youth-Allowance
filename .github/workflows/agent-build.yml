@@ -36,7 +36,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: 의존성 (게이트 훅이 backend pytest를 실행)
-        run: python -m pip install -e ./backend pyyaml
+        run: python -m pip install -e ./backend pyyaml -c backend/constraints.txt
       - name: 승인된 SPEC 꺼내기 (모델이 아니라 이 단계가 판단)
         env:
           OWNER: ${{ github.repository_owner }}

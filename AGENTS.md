@@ -38,7 +38,7 @@ docs/                # PRD, 아키텍처, QA 증거 안내
 저장소 루트에서 실행합니다.
 
 - `python -m venv venv`: 로컬 Python 환경을 생성합니다.
-- `python -m pip install -e ./backend`: 백엔드 의존성을 `backend/pyproject.toml` 기준으로 설치합니다.
+- `python -m pip install -e ./backend -c backend/constraints.txt`: 백엔드 의존성을 고정된 버전으로 설치합니다. 의존성은 `backend/pyproject.toml`에 선언하고, 바꾸면 `backend/constraints.txt`를 다시 만드세요(명령은 `backend/pyproject.toml` 주석 참고).
 - `python -m pytest backend/tests -q`: 백엔드 테스트를 실행합니다.
 
 `backend/`에서 실행합니다.

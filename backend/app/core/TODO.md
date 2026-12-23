@@ -2,9 +2,12 @@
 > 이슈: 없음 · SPEC: ./SPEC.md
 
 ## NOW
+- [ ] 확인 필요: SPEC의 설치 명령(`pip install -e ./backend`)에 `-c backend/constraints.txt` 반영(사람 승인)
+- [ ] 확인 필요: `.claude/hooks/gate.py`의 `CONFIG_NAMES`에 `constraints.txt` 추가(지금은 고정만 바꾸면 커밋 전 리뷰 대조에서 빠짐)
 - [ ] 감사 4~7번: 질문 길이 제한, rate limit, LLM timeout, 근거 평가 실패 처리
 
 ## DONE
+- 2026-12-23 의존성 버전을 `backend/constraints.txt`로 고정(간접 의존성 포함, Windows·Linux 공용). 선언은 계속 `pyproject.toml`에 두고 설치할 때 `-c`로 적용한다. 시작 버전은 PR #13 CI에서 통과한 조합 그대로. 직접 의존성의 빠진 고정은 `test_constraints.py`가 검사
 - 2026-11-29 CORS 허용 출처를 `CORS_ORIGINS`(쉼표 구분)로 설정 가능하게 함. 기본값은 localhost 3000/3001
 - 2026-11-29 `requirements.txt` 삭제, 설치는 `pip install -e ./backend`(pyproject)로 일원화, `pyyaml` 명시
 - 2026-11-29 공유 검색기 생성 구간에 락 추가(서버 시작 직후 동시 요청이 인덱스를 여러 번 읽지 않게)
