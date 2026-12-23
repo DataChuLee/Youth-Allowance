@@ -21,7 +21,7 @@ from app.indexing.quality import (
     format_indexing_stats,
     validate_indexing_stats,
 )
-from app.rag.retrieval import resolve_trusted_faiss_index_dir
+from app.rag.faiss_index import resolve_trusted_faiss_index_dir
 
 load_dotenv()
 

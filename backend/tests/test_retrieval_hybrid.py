@@ -4,11 +4,10 @@ from pathlib import Path
 import pytest
 from langchain_core.documents import Document
 
-from app.core.errors import IndexMissingError
-from app.rag import retrieval
+from app.core.errors import IndexMissingError, RetrievalUnavailableError
+from app.rag import faiss_index, retrieval
 from app.rag.retrieval import (
     HybridRRFRetriever,
-    RetrievalUnavailableError,
     create_ensemble_retriever,
     retrieve_pdf_documents_with_ensemble,
     rrf_merge_documents,
@@ -178,9 +177,9 @@ def test_create_ensemble_retriever_loads_faiss_index_and_builds_bm25_from_docsto
     )
 
     monkeypatch.setattr(retrieval, "OpenAIEmbeddings", FakeEmbeddings)
-    monkeypatch.setattr(retrieval, "FAISS", FakeFAISSStore)
+    monkeypatch.setattr(faiss_index, "FAISS", FakeFAISSStore)
     monkeypatch.setattr(retrieval, "BM25Retriever", FakeBM25Retriever)
-    monkeypatch.setattr(retrieval, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
 
     hybrid_retriever = create_ensemble_retriever(settings)
     results = hybrid_retriever.invoke("1566-3344")
@@ -211,7 +210,7 @@ def test_create_ensemble_retriever_reports_missing_when_faiss_is_missing(
         retrieval_candidate_k=20,
         retrieval_rrf_k=60,
     )
-    monkeypatch.setattr(retrieval, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
 
     with pytest.raises(IndexMissingError):
         create_ensemble_retriever(settings)
@@ -233,10 +232,10 @@ def test_create_ensemble_retriever_reports_unavailable_for_corrupt_faiss(
         retrieval_candidate_k=20,
         retrieval_rrf_k=60,
     )
-    monkeypatch.setattr(retrieval, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
 
     monkeypatch.setattr(
-        retrieval.FAISS,
+        faiss_index.FAISS,
         "load_local",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("corrupt index")),
     )
@@ -270,8 +269,8 @@ def test_create_ensemble_retriever_never_loads_faiss_outside_trusted_root(
         retrieval_candidate_k=20,
         retrieval_rrf_k=60,
     )
-    monkeypatch.setattr(retrieval, "TRUSTED_FAISS_INDEX_ROOT", trusted_root)
-    monkeypatch.setattr(retrieval.FAISS, "load_local", fail_if_loaded)
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", trusted_root)
+    monkeypatch.setattr(faiss_index.FAISS, "load_local", fail_if_loaded)
 
     with pytest.raises(RetrievalUnavailableError):
         create_ensemble_retriever(settings)
@@ -284,10 +283,52 @@ def test_faiss_expected_paths_must_be_regular_files(monkeypatch, tmp_path: Path)
     index_dir.mkdir()
     (index_dir / "index.faiss").mkdir()
     (index_dir / "index.pkl").write_bytes(b"docstore")
-    monkeypatch.setattr(retrieval, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
 
     with pytest.raises(RetrievalUnavailableError):
-        retrieval.assert_faiss_index_exists(index_dir)
+        faiss_index.assert_faiss_index_exists(index_dir)
+
+
+def test_faiss_files_must_not_link_outside_trusted_root(monkeypatch, tmp_path: Path) -> None:
+    outside = tmp_path / "outside.pkl"
+    outside.write_bytes(b"untrusted")
+    index_dir = tmp_path / "managed" / "faiss"
+    index_dir.mkdir(parents=True)
+    (index_dir / "index.faiss").write_bytes(b"index")
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path / "managed")
+
+    with pytest.raises(IndexMissingError):
+        faiss_index.assert_faiss_index_exists(index_dir)
+
+    (index_dir / "index.pkl").symlink_to(outside)
+    with pytest.raises(RetrievalUnavailableError):
+        faiss_index.assert_faiss_index_exists(index_dir)
+
+
+def test_faiss_files_must_not_be_links_even_inside_trusted_root(monkeypatch, tmp_path: Path) -> None:
+    index_dir = tmp_path / "faiss"
+    index_dir.mkdir()
+    (index_dir / "index.faiss").write_bytes(b"index")
+    (tmp_path / "other.pkl").write_bytes(b"docstore")
+    (index_dir / "index.pkl").symlink_to(tmp_path / "other.pkl")
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path)
+
+    with pytest.raises(RetrievalUnavailableError):
+        faiss_index.assert_faiss_index_exists(index_dir)
+
+
+@pytest.mark.parametrize("path", ["outside", "managed/../outside"])
+def test_faiss_index_dir_outside_trusted_root_is_rejected_before_loading(monkeypatch, tmp_path: Path, path) -> None:
+    loaded: list[object] = []
+    (tmp_path / "managed").mkdir()
+    monkeypatch.setattr(faiss_index, "TRUSTED_FAISS_INDEX_ROOT", tmp_path / "managed")
+    monkeypatch.setattr(faiss_index.FAISS, "load_local", lambda *args, **_kwargs: loaded.append(args))
+
+    with pytest.raises(RetrievalUnavailableError):
+        faiss_index.resolve_trusted_faiss_index_dir(tmp_path / path)
+    with pytest.raises(RetrievalUnavailableError):
+        faiss_index.load_trusted_faiss_store(tmp_path / path, object())
+    assert loaded == []
 
 
 def test_retrieve_pdf_documents_with_ensemble_returns_rank_scored_documents(monkeypatch) -> None:

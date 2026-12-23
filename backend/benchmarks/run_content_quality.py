@@ -15,10 +15,8 @@ from typing import Any
 from langchain_core.embeddings import Embeddings
 
 from app.core.config import Settings, get_settings
-from app.rag.retrieval import (
-    load_trusted_faiss_store,
-    retrieve_pdf_documents_with_ensemble,
-)
+from app.rag.faiss_index import load_trusted_faiss_store
+from app.rag.retrieval import retrieve_pdf_documents_with_ensemble
 from benchmarks.build_content_quality_v1 import read_jsonl
 from benchmarks.models import load_content_quality_cases
 
