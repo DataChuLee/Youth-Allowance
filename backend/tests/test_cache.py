@@ -5,14 +5,14 @@ from types import SimpleNamespace
 
 from langchain_core.documents import Document
 
-from app.core.cache import (
+from app.rag.cache import (
     CACHE_KEY_PREFIX,
     CACHE_NAMESPACE,
     DisabledQueryCache,
     QueryCache,
     deserialize_results,
 )
-from app.graph.state import RetrievedDocument
+from app.rag.models import RetrievedDocument
 
 
 class FakeRedisClient:

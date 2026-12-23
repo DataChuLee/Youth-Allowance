@@ -6,8 +6,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 
 from app.core.config import Settings, get_settings
-from app.graph.state import EvidenceDecision
 from app.rag.generation import format_context
+from app.rag.models import EvidenceDecision
 from app.rag.policy import (
     is_food_delivery_question,
     supports_food_delivery_inference,

@@ -4,7 +4,7 @@ from langchain_core.documents import Document
 from langchain_openai import ChatOpenAI
 
 from app.core.config import Settings
-from app.graph.state import PolicyDecision
+from app.rag.models import PolicyDecision
 from app.rag.prompts import ANSWER_SYSTEM_PROMPT, ANSWER_USER_PROMPT
 
 FOOD_DELIVERY_PLATFORM_TERMS = ("배민", "배달", "배달의민족", "음식배달", "음식 배달")

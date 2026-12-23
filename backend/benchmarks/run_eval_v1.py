@@ -71,7 +71,7 @@ def load_index_manifest() -> dict[str, Any]:
 
 def disable_query_cache() -> None:
     # 캐시 key에 인덱스 버전이 없어 이전 인덱스 결과가 섞일 수 있으므로 측정 중에는 끈다.
-    from app.core import cache
+    from app.rag import cache
 
     cache._instance = cache.DisabledQueryCache()
 

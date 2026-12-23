@@ -10,7 +10,7 @@ from typing import Any
 
 from langchain_core.documents import Document
 
-from app.graph.state import RetrievedDocument
+from app.rag.models import RetrievedDocument
 
 logger = logging.getLogger(__name__)
 

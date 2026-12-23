@@ -11,7 +11,7 @@ from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import BACKEND_DIR, PROJECT_ROOT, Settings, get_settings
 from app.core.errors import IndexMissingError
-from app.graph.state import RetrievedDocument
+from app.rag.models import RetrievedDocument
 from app.rag.policy import (
     is_food_delivery_question,
     is_study_device_question,

@@ -24,12 +24,12 @@
 | `errors.py` | 404 not_found · 422 invalid · 503 unavailable · 500 handler_error · 501 not_implemented |
 | `layer.py` | `OntologyLayer`: ontology.db의 meta_* 테이블을 읽어 `list_types`·`get_objects`(필터·follow·depth)·`run_action`(검증→핸들러→감사). 핸들러용 `get_object`·`links_of` |
 | `api.py` | 범용 주소 3개 + `get_layer()`(Depends, 핸들러 레지스트리 `default_handlers()`) |
-| `rag/` | ⑤: `linker.py`(alias_hits·build_catalog·OntologyLink(question_type·object_ids)·to_action_payload), `answer.py`(compose_answer·compose_lookup_answer·compose_guidance_answer·guard_explanation, OntologyAnswer.kind), `service.py`(OntologyAnswerer: 판정·조회·안내·defer_to_rag), `chat.py`(run_ontology_chat·prepare_ontology_chat_stream: /chat 라우팅), `ask.py`(로컬 CLI) |
+| `rag/` | ⑤: `linker.py`(alias_hits·build_catalog·OntologyLink(question_type·object_ids)·to_action_payload), `answer.py`(compose_answer·compose_lookup_answer·compose_guidance_answer·guard_explanation, OntologyAnswer.kind), `service.py`(OntologyAnswerer: 판정·조회·안내·defer_to_rag), `ask.py`(로컬 CLI) |
 | `handlers/` | ④ 판정 핸들러 6개(eligibility·spending·loss·bonus·rounds·exceptions) + 조회 `lookup.py` + `common.py`(best_verdict·triggers_match·citation_ids_of). `HANDLERS`는 handler_key → 함수 |
 
 ## 의존성 / 연관 모듈
 - 의존: `app.core.config`(DB 경로), SQLAlchemy, PyYAML
-- 사용됨: `app.api.routes`(③ 범용 API, ⑤ `/chat`·`/chat/stream`·legacy `/chat`이 `rag/chat.py`를 부름). 정보 질문의 RAG 보완에 `app.graph.workflow`(rules 끈 정보 모드)를 쓴다
+- 사용됨: `app.main`(③ 범용 API), `app.api.routes`(답변기 생성), `app.chat.routing`(⑤ `/chat`·`/chat/stream`·legacy `/chat`의 라우팅. 정보 질문의 RAG 보완에 `app.graph.workflow`를 rules 끈 정보 모드로 쓴다)
 
 ## 기술 결정 사항
 - 원본은 YAML(`schema.yaml`, `instances/*.yaml`), DB는 재빌드되는 파생물. 감사 DB는 별도 파일이라 재빌드해도 남는다

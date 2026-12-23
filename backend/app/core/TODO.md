@@ -1,4 +1,4 @@
-# core (설정·캐시·오류) TODO
+# core (설정·오류) TODO
 > 이슈: 없음 · SPEC: ./SPEC.md
 
 ## NOW
@@ -7,6 +7,7 @@
 - [ ] 감사 4~7번: 질문 길이 제한, rate limit, LLM timeout, 근거 평가 실패 처리
 
 ## DONE
+- 2026-12-23 `cache.py`를 `app/rag/cache.py`로 이동. 검색 결과 전용이라 `core`가 상위 폴더를 import하지 않게 함
 - 2026-12-23 의존성 버전을 `backend/constraints.txt`로 고정(간접 의존성 포함, Windows·Linux 공용). 선언은 계속 `pyproject.toml`에 두고 설치할 때 `-c`로 적용한다. 시작 버전은 PR #13 CI에서 통과한 조합 그대로. 직접 의존성의 빠진 고정은 `test_constraints.py`가 검사
 - 2026-11-29 CORS 허용 출처를 `CORS_ORIGINS`(쉼표 구분)로 설정 가능하게 함. 기본값은 localhost 3000/3001
 - 2026-11-29 `requirements.txt` 삭제, 설치는 `pip install -e ./backend`(pyproject)로 일원화, `pyyaml` 명시

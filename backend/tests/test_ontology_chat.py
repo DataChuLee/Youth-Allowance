@@ -1,4 +1,4 @@
-"""질문 종류별 담당 — /chat 라우팅 테스트(rag/chat.py · api/routes.py).
+"""질문 종류별 담당 — /chat 라우팅 테스트(chat/routing.py · api/routes.py).
 
 | 질문 종류 | 담당 | 실패 시 |
 |---|---|---|
@@ -22,18 +22,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.schemas import ChatResponse, Source
+from app.chat.routing import prepare_ontology_chat_stream, run_ontology_chat
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.errors import IndexMissingError
-from app.graph.state import IntentDecision
 from app.graph.workflow import PreparedChatStream
 from app.main import app
 from app.ontology.handlers import HANDLERS
 from app.ontology.layer import OntologyLayer
 from app.ontology.loader import build_ontology_db
-from app.ontology.rag.chat import prepare_ontology_chat_stream, run_ontology_chat
 from app.ontology.rag.linker import OntologyLink
 from app.ontology.rag.service import OntologyAnswerer
 from app.rag.generation import build_general_answer
+from app.rag.models import IntentDecision
 
 ONTOLOGY_DIR = BACKEND_DIR / "app" / "ontology"
 SCHEMA_PATH = ONTOLOGY_DIR / "schema.yaml"

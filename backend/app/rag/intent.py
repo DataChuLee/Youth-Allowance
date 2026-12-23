@@ -6,7 +6,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
-from app.graph.state import IntentDecision
+from app.rag.models import IntentDecision
 from app.rag.prompts import (
     INTENT_CLASSIFIER_SYSTEM_PROMPT,
     INTENT_CLASSIFIER_USER_PROMPT,

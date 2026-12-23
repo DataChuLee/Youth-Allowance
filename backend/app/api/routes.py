@@ -13,11 +13,11 @@ from app.api.schemas import (
     HealthDependencies,
     HealthResponse,
 )
-from app.core.cache import get_query_cache
+from app.chat.routing import prepare_ontology_chat_stream, rag_info_mode_dependencies, run_ontology_chat
 from app.core.config import get_settings
 from app.core.errors import InvalidRequestError
 from app.graph.workflow import PreparedChatStream
-from app.ontology.rag.chat import prepare_ontology_chat_stream, rag_info_mode_dependencies, run_ontology_chat
+from app.rag.cache import get_query_cache
 
 router = APIRouter()
 health_router = APIRouter()
