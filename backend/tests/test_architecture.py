@@ -16,8 +16,19 @@ FORBIDDEN = {
     "ontology": {"chat", "graph", "rag"},
 }
 
+# api를 제외한 폴더는 응답 스키마만 api에서 가져올 수 있다.
+API_SCHEMAS = "app.api.schemas"
+NON_API_PACKAGES = sorted(
+    path.name for path in APP_DIR.iterdir() if path.is_dir() and path.name not in {"api", "__pycache__"}
+)
 
-def imported_packages(package: str) -> set[str]:
+
+def is_within(name: str, module: str) -> bool:
+    return name == module or name.startswith(f"{module}.")
+
+
+def imported_names(package: str) -> set[str]:
+    """폴더가 import하는 app 하위 이름(예: app.api.schemas.Source)."""
     found: set[str] = set()
     for path in (APP_DIR / package).rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -26,17 +37,22 @@ def imported_packages(package: str) -> set[str]:
                 raise AssertionError(f"상대 import 금지: {path}:{node.lineno}")
             if isinstance(node, ast.Import):
                 names = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom) and node.module == "app":
-                names = [f"app.{alias.name}" for alias in node.names]
             elif isinstance(node, ast.ImportFrom):
-                names = [node.module or ""]
+                names = [f"{node.module}.{alias.name}" for alias in node.names]
             else:
                 continue
-            found |= {name.split(".")[1] for name in names if name.startswith("app.")}
+            found |= {name for name in names if name.startswith("app.")}
     return found
 
 
 @pytest.mark.parametrize("package", sorted(FORBIDDEN))
 def test_package_does_not_import_upper_layers(package: str) -> None:
     assert (APP_DIR / package).is_dir()
-    assert imported_packages(package) & FORBIDDEN[package] == set()
+    imported = {name.split(".")[1] for name in imported_names(package)}
+    assert imported & FORBIDDEN[package] == set()
+
+
+@pytest.mark.parametrize("package", NON_API_PACKAGES)
+def test_package_imports_only_schemas_from_api(package: str) -> None:
+    api_names = {name for name in imported_names(package) if is_within(name, "app.api")}
+    assert {name for name in api_names if not is_within(name, API_SCHEMAS)} == set()
