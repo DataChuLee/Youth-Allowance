@@ -221,27 +221,36 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 
 ### 2. 백엔드 실행
 
+저장소 루트에서 가상환경을 만들고 설치·테스트합니다.
+
 ```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\python.exe -m pytest -v
-.\.venv\Scripts\python.exe -m app.ontology.build_db
-.\.venv\Scripts\python.exe -m app.indexing.index_pdf
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -e ./backend
+.\venv\Scripts\python.exe -m pytest backend/tests -q
 ```
 
-`app.ontology.build_db`는 `app/ontology/schema.yaml`과 `instances/*.yaml`을 검증해 `backend/ontology.db`를 만듭니다(경로는 `ONTOLOGY_DB_PATH`·`ONTOLOGY_AUDIT_DB_PATH`로 바꿀 수 있음). 실제 LLM으로 온톨로지 답변만 확인하려면 다음을 실행합니다(OpenAI API 키 필요).
+온톨로지 DB와 인덱스 생성, 서버 실행은 `backend/`에서 합니다. 인덱스 생성(`app.indexing.index_pdf`)에는 `Data/`의 OCR 결과와 OpenAI API 키가 필요합니다. 인덱스가 없어도 서버는 실행되며, 정보 질문의 RAG 보완만 빠집니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m app.ontology.rag.ask "쿠팡에서 키보드를 사도 되나요?"
+cd backend
+..\venv\Scripts\python.exe -m app.ontology.build_db
+..\venv\Scripts\python.exe -m app.indexing.index_pdf
+..\venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+`app.ontology.build_db`는 `app/ontology/schema.yaml`과 `instances/*.yaml`을 검증해 `backend/ontology.db`를 만듭니다(경로는 `ONTOLOGY_DB_PATH`·`ONTOLOGY_AUDIT_DB_PATH`로 바꿀 수 있음). 실제 LLM으로 온톨로지 답변만 확인하려면 `backend/`에서 다음을 실행합니다(OpenAI API 키 필요).
+
+```powershell
+..\venv\Scripts\python.exe -m app.ontology.rag.ask "쿠팡에서 키보드를 사도 되나요?"
 ```
 
 ### 3. 프론트엔드 실행
 
+백엔드 서버는 켜 둔 채 새 터미널을 열고 저장소 루트에서 시작합니다.
+
 ```powershell
 cd frontend
-npm install
+npm ci
 npm test
 npm run build
 npm run dev
