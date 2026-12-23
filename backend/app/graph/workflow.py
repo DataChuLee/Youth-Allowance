@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from langchain_core.documents import Document
@@ -37,28 +37,6 @@ from app.rules.mapper import RuleMatch, create_rule_mapper, resolve_match
 
 DEFAULT_MIN_SIMILARITY_SCORE = 0.2
 
-
-def _augment_question_with_history(question: str, history: list[dict]) -> str:
-    """이전 대화를 질문 앞에 붙여 멀티턴 컨텍스트를 제공한다."""
-    if not history:
-        return question
-    recent = history[-4:]  # 최대 2턴(4메시지)
-    lines = "\n".join(
-        f"{'사용자' if m.get('role') == 'user' else '챗봇'}: {m.get('content', '')}"
-        for m in recent
-    )
-    return f"[이전 대화]\n{lines}\n\n[현재 질문]\n{question}"
-
-
-def _score_lookup(state: GraphState) -> dict[str, float]:
-    """retrieved_documents에서 chunk_id → score 맵을 생성한다."""
-    return {
-        str(item.document.metadata.get("chunk_id", "")): item.score
-        for item in state.retrieved_documents
-        if item.document.metadata.get("chunk_id")
-    }
-
-
 PlanSearchQueries = Callable[[str], list[str]]
 MapRules = Callable[[str], RuleMatch]
 GenerateAnswer = Callable[[str, list[Document]], str]
@@ -71,6 +49,50 @@ AnswerStatus = Literal[
     "insufficient_pdf_evidence",
     "blocked_by_policy",
 ]
+
+
+def augment_question_with_history(question: str, history: list[dict]) -> str:
+    """이전 대화를 질문 앞에 붙여 멀티턴 컨텍스트를 제공한다."""
+    if not history:
+        return question
+    recent = history[-4:]  # 최대 2턴(4메시지)
+    lines = "\n".join(
+        f"{'사용자' if m.get('role') == 'user' else '챗봇'}: {m.get('content', '')}"
+        for m in recent
+    )
+    return f"[이전 대화]\n{lines}\n\n[현재 질문]\n{question}"
+
+
+def _sources_for(state: GraphState, documents: list[Document]) -> list[Source]:
+    """답변 근거 문서를 검색 점수가 붙은 출처 목록으로 바꾼다."""
+    scores = {
+        str(item.document.metadata["chunk_id"]): item.score
+        for item in state.retrieved_documents
+        if item.document.metadata.get("chunk_id")
+    }
+    return [document_to_source(doc, scores.get(str(doc.metadata.get("chunk_id", "")), 0.0)) for doc in documents]
+
+
+def _finish(
+    state: GraphState,
+    answer: str,
+    status: AnswerStatus,
+    sources: list[Source] | None = None,
+) -> GraphState:
+    """답변을 확정하고 대화에 이번 문답을 더한다. 외부 확인은 근거가 부족할 때만 필요하다."""
+    state.answer = answer
+    state.sources = sources or []
+    state.status = status
+    state.needs_external_search = status == "insufficient_pdf_evidence"
+    state.messages = state.messages + [
+        {"role": "user", "content": state.question},
+        {"role": "assistant", "content": state.answer},
+    ]
+    return state
+
+
+def _insufficient_evidence(reason: str) -> EvidenceDecision:
+    return EvidenceDecision(is_sufficient=False, support_level="insufficient", reason=reason, source_chunk_ids=[])
 
 
 @dataclass(frozen=True)
@@ -105,27 +127,10 @@ def assess_evidence(
     state: GraphState,
     min_similarity_score: float = DEFAULT_MIN_SIMILARITY_SCORE,
 ) -> GraphState:
-    if not state.retrieved_documents:
-        state.evidence = EvidenceDecision(
-            is_sufficient=False,
-            support_level="insufficient",
-            reason="검색된 PDF 청크가 없습니다.",
-            source_chunk_ids=[],
-        )
-        state.status = "insufficient_pdf_evidence"
-        state.needs_external_search = True
-        state.answer = ""
-        state.sources = []
-        return state
-
-    best = max(state.retrieved_documents, key=lambda item: item.score)
-    if best.score < min_similarity_score:
-        state.evidence = EvidenceDecision(
-            is_sufficient=False,
-            support_level="insufficient",
-            reason="검색 점수가 최소 기준보다 낮습니다.",
-            source_chunk_ids=[],
-        )
+    best = max(state.retrieved_documents, key=lambda item: item.score, default=None)
+    if best is None or best.score < min_similarity_score:
+        reason = "검색된 PDF 청크가 없습니다." if best is None else "검색 점수가 최소 기준보다 낮습니다."
+        state.evidence = _insufficient_evidence(reason)
         state.status = "insufficient_pdf_evidence"
         state.needs_external_search = True
         state.answer = ""
@@ -155,15 +160,7 @@ def select_evidence_documents(state: GraphState) -> list[Document]:
 
 
 def fallback_no_answer(state: GraphState) -> GraphState:
-    state.answer = build_fallback_answer()
-    state.sources = []
-    state.status = "insufficient_pdf_evidence"
-    state.needs_external_search = True
-    state.messages = state.messages + [
-        {"role": "user", "content": state.question},
-        {"role": "assistant", "content": state.answer},
-    ]
-    return state
+    return _finish(state, build_fallback_answer(), "insufficient_pdf_evidence")
 
 
 def classify_intent_node(classify_intent: ClassifyIntent) -> Callable[[GraphState], GraphState]:
@@ -184,16 +181,8 @@ def route_intent(state: GraphState) -> IntentRouteName:
 
 def general_answer_node() -> Callable[[GraphState], GraphState]:
     def node(state: GraphState) -> GraphState:
-        state.answer = build_general_answer(state.question)
-        state.sources = []
-        state.status = "general_answer"
-        state.needs_external_search = False
         state.intent = "general_answer"
-        state.messages = state.messages + [
-            {"role": "user", "content": state.question},
-            {"role": "assistant", "content": state.answer},
-        ]
-        return state
+        return _finish(state, build_general_answer(state.question), "general_answer")
 
     return node
 
@@ -221,15 +210,8 @@ def route_rules(state: GraphState) -> Literal["rule", "rag"]:
 def generate_rule_answer_node() -> Callable[[GraphState], GraphState]:
     def node(state: GraphState) -> GraphState:
         verdict = state.rule_verdict
-        state.answer = build_rule_answer(verdict, state.rule_domain)
-        state.sources = rule_sources(verdict)
-        state.status = "blocked_by_policy" if verdict.verdict == "prohibited" else "answered_from_pdf"
-        state.needs_external_search = False
-        state.messages = state.messages + [
-            {"role": "user", "content": state.question},
-            {"role": "assistant", "content": state.answer},
-        ]
-        return state
+        status = "blocked_by_policy" if verdict.verdict == "prohibited" else "answered_from_pdf"
+        return _finish(state, build_rule_answer(verdict, state.rule_domain), status, rule_sources(verdict))
 
     return node
 
@@ -283,12 +265,7 @@ def retrieve_pdf_node(
                 state.retrieved_documents = retrieve_documents(state.question)
         except (IndexMissingError, RetrievalUnavailableError) as exc:
             state.retrieved_documents = []
-            state.evidence = EvidenceDecision(
-                is_sufficient=False,
-                support_level="insufficient",
-                reason=str(exc),
-                source_chunk_ids=[],
-            )
+            state.evidence = _insufficient_evidence(str(exc))
             return state
 
         cache.set(cache_key, state.retrieved_documents)
@@ -342,19 +319,9 @@ def generate_policy_blocked_answer_node() -> Callable[[GraphState], GraphState]:
         documents = select_evidence_documents(state)
         if not documents:
             return fallback_no_answer(state)
-        state.answer = build_blocked_answer(state.policy)
-        scores = _score_lookup(state)
-        state.sources = [
-            document_to_source(doc, scores.get(str(doc.metadata.get("chunk_id", "")), 0.0))
-            for doc in documents
-        ]
-        state.status = "blocked_by_policy"
-        state.needs_external_search = False
-        state.messages = state.messages + [
-            {"role": "user", "content": state.question},
-            {"role": "assistant", "content": state.answer},
-        ]
-        return state
+        return _finish(
+            state, build_blocked_answer(state.policy), "blocked_by_policy", _sources_for(state, documents)
+        )
 
     return node
 
@@ -370,25 +337,11 @@ def generate_answer_node(
             return fallback_no_answer(state)
 
         # 이전 대화가 있으면 질문에 컨텍스트를 주입한다 (멀티턴 지원)
-        question_with_history = _augment_question_with_history(state.question, state.messages)
+        question_with_history = augment_question_with_history(state.question, state.messages)
 
-        if use_policy_context_generation:
-            state.answer = generate_policy_answer(question_with_history, documents)
-        else:
-            state.answer = generate_answer(question_with_history, documents)
-
-        scores = _score_lookup(state)
-        state.sources = [
-            document_to_source(doc, scores.get(str(doc.metadata.get("chunk_id", "")), 0.0))
-            for doc in documents
-        ]
-        state.status = "answered_from_pdf"
-        state.needs_external_search = False
-        state.messages = state.messages + [
-            {"role": "user", "content": state.question},
-            {"role": "assistant", "content": state.answer},
-        ]
-        return state
+        generate = generate_policy_answer if use_policy_context_generation else generate_answer
+        answer = generate(question_with_history, documents)
+        return _finish(state, answer, "answered_from_pdf", _sources_for(state, documents))
 
     return node
 
@@ -400,40 +353,30 @@ def fallback_no_answer_node() -> Callable[[GraphState], GraphState]:
     return node
 
 
-def build_chat_graph(
-    classify_intent: ClassifyIntent,
-    plan_search_queries: PlanSearchQueries,
-    retrieve_documents: RetrieveDocuments,
-    grade_evidence: GradeEvidence | None,
-    generate_answer: GenerateAnswer,
-    generate_policy_answer: GeneratePolicyAnswer,
-    settings: Settings,
-    use_query_expansion: bool = True,
-    use_policy_context_generation: bool = True,
-    confirm_blockers: ConfirmBlockers | None = None,
-    map_rules: MapRules | None = None,
-):
+def build_chat_graph(dependencies: ChatGraphDependencies):
     graph = StateGraph(GraphState)
-    graph.add_node("classify_intent", classify_intent_node(classify_intent))
+    graph.add_node("classify_intent", classify_intent_node(dependencies.classify_intent))
     graph.add_node("general_answer", general_answer_node())
-    graph.add_node("plan_queries", plan_queries_node(plan_search_queries))
+    graph.add_node("plan_queries", plan_queries_node(dependencies.plan_search_queries))
     graph.add_node(
         "retrieve_pdf",
-        retrieve_pdf_node(retrieve_documents, settings, use_query_expansion),
+        retrieve_pdf_node(
+            dependencies.retrieve_documents, dependencies.settings, dependencies.use_query_expansion
+        ),
     )
     graph.add_node(
         "resolve_policy_precheck",
-        resolve_policy_node(final=False, confirm_blockers=confirm_blockers),
+        resolve_policy_node(final=False, confirm_blockers=dependencies.confirm_blockers),
     )
-    graph.add_node("grade_evidence", grade_evidence_node(grade_evidence, settings))
+    graph.add_node("grade_evidence", grade_evidence_node(dependencies.grade_evidence, dependencies.settings))
     graph.add_node("resolve_policy", resolve_policy_node(final=True))
     graph.add_node("generate_blocked_answer", generate_policy_blocked_answer_node())
     graph.add_node(
         "generate_answer",
         generate_answer_node(
-            generate_answer,
-            generate_policy_answer,
-            use_policy_context_generation,
+            dependencies.generate_answer,
+            dependencies.generate_policy_answer,
+            dependencies.use_policy_context_generation,
         ),
     )
     graph.add_node("fallback_no_answer", fallback_no_answer_node())
@@ -444,12 +387,12 @@ def build_chat_graph(
         route_intent,
         {
             "general_answer": "general_answer",
-            "rag": "resolve_rules" if map_rules else "plan_queries",
+            "rag": "resolve_rules" if dependencies.map_rules else "plan_queries",
         },
     )
-    if map_rules:
+    if dependencies.map_rules:
         # 판정 규칙에 걸리면 결정적 결론으로 답하고, 아니면 기존 RAG 경로로 간다.
-        graph.add_node("resolve_rules", resolve_rules_node(map_rules))
+        graph.add_node("resolve_rules", resolve_rules_node(dependencies.map_rules))
         graph.add_node("generate_rule_answer", generate_rule_answer_node())
         graph.add_conditional_edges(
             "resolve_rules", route_rules, {"rule": "generate_rule_answer", "rag": "plan_queries"}
@@ -484,7 +427,6 @@ def build_chat_graph(
 
 
 def resolve_chat_graph_dependencies(
-    question: str,
     classify_intent: ClassifyIntent | None = None,
     plan_search_queries: PlanSearchQueries | None = None,
     retrieve_documents: RetrieveDocuments | None = None,
@@ -495,127 +437,65 @@ def resolve_chat_graph_dependencies(
     settings: Settings | None = None,
     map_rules: MapRules | None = None,
 ) -> ChatGraphDependencies:
-    resolved_settings = settings or get_settings()
-    if classify_intent is not None:
-        resolved_classify_intent = classify_intent
-    elif resolved_settings.app_env == "test" or retrieve_documents is not None:
-        resolved_classify_intent = lambda query: IntentDecision(intent="rag", reason="test default")
-    else:
-        resolved_classify_intent = create_intent_classifier(resolved_settings)
+    """주입된 단계는 그대로 쓰고, 나머지는 기본값으로 채운다."""
+    settings = settings or get_settings()
+    # 테스트 환경이거나 검색을 주입했으면 주입하지 않은 LLM 단계는 부르지 않는다.
+    offline = settings.app_env == "test" or retrieve_documents is not None
+    use_query_expansion = retrieve_documents is None or plan_search_queries is not None
+    use_policy_context_generation = generate_policy_answer is not None or not offline
 
-    if plan_search_queries is not None:
-        resolved_plan_search_queries = plan_search_queries
-    elif retrieve_documents is not None or resolved_settings.app_env == "test":
-        resolved_plan_search_queries = lambda query: [query]
+    if offline:
+        classify_intent = classify_intent or (lambda _query: IntentDecision(intent="rag", reason="test default"))
+        plan_search_queries = plan_search_queries or (lambda query: [query])
     else:
-        resolved_plan_search_queries = lambda query: build_search_queries(
-            query,
-            settings=resolved_settings,
+        classify_intent = classify_intent or create_intent_classifier(settings)
+        plan_search_queries = plan_search_queries or (lambda query: build_search_queries(query, settings=settings))
+        grade_evidence = grade_evidence or (
+            lambda query, documents: grade_pdf_evidence(query, documents, settings=settings)
         )
-    resolved_retrieve_documents = retrieve_documents or (
-        lambda query: retrieve_pdf_documents_with_ensemble(query, resolved_settings)
-    )
-    if grade_evidence is not None:
-        resolved_grade_evidence = grade_evidence
-    elif retrieve_documents is not None or resolved_settings.app_env == "test":
-        resolved_grade_evidence = None
-    else:
-        resolved_grade_evidence = lambda query, documents: grade_pdf_evidence(
-            query,
-            documents,
-            settings=resolved_settings,
-        )
-    if confirm_blockers is not None:
-        resolved_confirm_blockers = confirm_blockers
-    elif (
-        retrieve_documents is not None
-        or resolved_settings.app_env == "test"
-        or not resolved_settings.blocker_check_enabled
-    ):
-        # 주입 테스트와 비활성 설정은 기존 키워드 차단 동작을 그대로 쓴다.
-        resolved_confirm_blockers = None
-    else:
-        resolved_confirm_blockers = create_blocker_confirmer(resolved_settings)
-    resolved_generate_answer = generate_answer or (
-        lambda query, documents: generate_pdf_answer(query, documents, resolved_settings)
-    )
-    resolved_generate_policy_answer = generate_policy_answer or (
-        lambda query, documents: generate_policy_context_answer(
-            query,
-            documents,
-            resolved_settings,
-        )
-    )
-    use_policy_context_generation = generate_policy_answer is not None or (
-        retrieve_documents is None and resolved_settings.app_env != "test"
-    )
-
-    if map_rules is not None:
-        resolved_map_rules = map_rules
-    elif resolved_settings.rules_enabled and resolved_settings.app_env != "test" and retrieve_documents is None:
-        resolved_map_rules = create_rule_mapper(resolved_settings)
-    else:
-        resolved_map_rules = None
+        # 비활성 설정이면 확인 없이 키워드만으로 차단한다.
+        if confirm_blockers is None and settings.blocker_check_enabled:
+            confirm_blockers = create_blocker_confirmer(settings)
+        if map_rules is None and settings.rules_enabled:
+            map_rules = create_rule_mapper(settings)
 
     return ChatGraphDependencies(
-        map_rules=resolved_map_rules,
-        classify_intent=resolved_classify_intent,
-        plan_search_queries=resolved_plan_search_queries,
-        retrieve_documents=resolved_retrieve_documents,
-        grade_evidence=resolved_grade_evidence,
-        confirm_blockers=resolved_confirm_blockers,
-        generate_answer=resolved_generate_answer,
-        generate_policy_answer=resolved_generate_policy_answer,
-        settings=resolved_settings,
-        use_query_expansion=not (retrieve_documents is not None and plan_search_queries is None),
+        classify_intent=classify_intent,
+        plan_search_queries=plan_search_queries,
+        retrieve_documents=retrieve_documents
+        or (lambda query: retrieve_pdf_documents_with_ensemble(query, settings)),
+        grade_evidence=grade_evidence,
+        confirm_blockers=confirm_blockers,
+        generate_answer=generate_answer
+        or (lambda query, documents: generate_pdf_answer(query, documents, settings)),
+        generate_policy_answer=generate_policy_answer
+        or (lambda query, documents: generate_policy_context_answer(query, documents, settings)),
+        settings=settings,
+        use_query_expansion=use_query_expansion,
         use_policy_context_generation=use_policy_context_generation,
+        map_rules=map_rules,
     )
+
+
+def _invoke_graph(
+    dependencies: ChatGraphDependencies, question: str, history: list[dict[str, str]] | None
+) -> GraphState:
+    recent_history = list(history or [])[-4:]
+    result = build_chat_graph(dependencies).invoke(GraphState(question=question, messages=recent_history))
+    return GraphState.model_validate(result)
 
 
 def run_chat_graph(
     question: str,
-    classify_intent: ClassifyIntent | None = None,
-    plan_search_queries: PlanSearchQueries | None = None,
-    retrieve_documents: RetrieveDocuments | None = None,
-    grade_evidence: GradeEvidence | None = None,
-    confirm_blockers: ConfirmBlockers | None = None,
-    generate_answer: GenerateAnswer | None = None,
-    generate_policy_answer: GeneratePolicyAnswer | None = None,
-    settings: Settings | None = None,
-    map_rules: MapRules | None = None,
+    *,
     thread_id: str | None = None,
     history: list[dict[str, str]] | None = None,
+    **overrides,
 ) -> ChatResponse:
-    dependencies = resolve_chat_graph_dependencies(
-        question=question,
-        classify_intent=classify_intent,
-        plan_search_queries=plan_search_queries,
-        retrieve_documents=retrieve_documents,
-        grade_evidence=grade_evidence,
-        confirm_blockers=confirm_blockers,
-        generate_answer=generate_answer,
-        generate_policy_answer=generate_policy_answer,
-        settings=settings,
-        map_rules=map_rules,
-    )
-    graph = build_chat_graph(
-        classify_intent=dependencies.classify_intent,
-        plan_search_queries=dependencies.plan_search_queries,
-        retrieve_documents=dependencies.retrieve_documents,
-        grade_evidence=dependencies.grade_evidence,
-        generate_answer=dependencies.generate_answer,
-        generate_policy_answer=dependencies.generate_policy_answer,
-        settings=dependencies.settings,
-        use_query_expansion=dependencies.use_query_expansion,
-        use_policy_context_generation=dependencies.use_policy_context_generation,
-        confirm_blockers=dependencies.confirm_blockers,
-        map_rules=dependencies.map_rules,
-    )
+    """질문에 답한다. overrides는 resolve_chat_graph_dependencies의 인자다."""
     # thread_id는 요청 상관관계 식별자로만 받고 서버 상태 저장에는 사용하지 않는다.
     _ = thread_id
-    recent_history = list(history or [])[-4:]
-    result = graph.invoke(GraphState(question=question, messages=recent_history))
-    state = GraphState.model_validate(result)
+    state = _invoke_graph(resolve_chat_graph_dependencies(**overrides), question, history)
     return ChatResponse(
         answer=state.answer,
         sources=state.sources,
@@ -627,79 +507,37 @@ def run_chat_graph(
 
 def prepare_chat_stream(
     question: str,
-    classify_intent: ClassifyIntent | None = None,
-    plan_search_queries: PlanSearchQueries | None = None,
-    retrieve_documents: RetrieveDocuments | None = None,
-    grade_evidence: GradeEvidence | None = None,
-    confirm_blockers: ConfirmBlockers | None = None,
-    generate_answer: GenerateAnswer | None = None,
-    generate_policy_answer: GeneratePolicyAnswer | None = None,
-    settings: Settings | None = None,
-    map_rules: MapRules | None = None,
-    thread_id: str | None = None,
+    *,
     history: list[dict[str, str]] | None = None,
+    **overrides,
 ) -> PreparedChatStream:
-    dependencies = resolve_chat_graph_dependencies(
-        question=question,
-        classify_intent=classify_intent,
-        plan_search_queries=plan_search_queries,
-        retrieve_documents=retrieve_documents,
-        grade_evidence=grade_evidence,
-        confirm_blockers=confirm_blockers,
-        generate_answer=generate_answer,
-        generate_policy_answer=generate_policy_answer,
-        settings=settings,
-        map_rules=map_rules,
-    )
-    captured: dict[str, object] = {}
+    """답변 생성 직전까지 그래프를 실행하고, 생성은 토큰 스트림으로 넘긴다.
 
-    def capture_pdf_answer(query: str, documents: list[Document]) -> str:
-        captured["kind"] = "pdf"
-        captured["question"] = query
-        captured["documents"] = documents
+    overrides는 resolve_chat_graph_dependencies의 인자다.
+    """
+    dependencies = resolve_chat_graph_dependencies(**overrides)
+    settings = dependencies.settings
+    pending: list[Iterator[str]] = []
+
+    # 그래프 안에서는 답변을 만들지 않고, 생성 단계가 받은 질문·근거로 스트림만 준비한다.
+    # stream_* 함수는 제너레이터라 LLM 호출은 첫 토큰을 읽을 때 시작된다.
+    def defer_pdf_answer(query: str, documents: list[Document]) -> str:
+        pending.append(stream_pdf_answer(query, documents, settings))
         return ""
 
-    def capture_policy_answer(
-        query: str,
-        documents: list[Document],
-    ) -> str:
-        captured["kind"] = "policy"
-        captured["question"] = query
-        captured["documents"] = documents
+    def defer_policy_answer(query: str, documents: list[Document]) -> str:
+        pending.append(stream_policy_context_answer(query, documents, settings))
         return ""
 
-    graph = build_chat_graph(
-        classify_intent=dependencies.classify_intent,
-        plan_search_queries=dependencies.plan_search_queries,
-        retrieve_documents=dependencies.retrieve_documents,
-        grade_evidence=dependencies.grade_evidence,
-        generate_answer=capture_pdf_answer,
-        generate_policy_answer=capture_policy_answer,
-        settings=dependencies.settings,
-        use_query_expansion=dependencies.use_query_expansion,
-        use_policy_context_generation=dependencies.use_policy_context_generation,
-        confirm_blockers=dependencies.confirm_blockers,
-        map_rules=dependencies.map_rules,
+    state = _invoke_graph(
+        replace(dependencies, generate_answer=defer_pdf_answer, generate_policy_answer=defer_policy_answer),
+        question,
+        history,
     )
-    _ = thread_id
-    recent_history = list(history or [])[-4:]
-    result = graph.invoke(GraphState(question=question, messages=recent_history))
-    state = GraphState.model_validate(result)
-
-    if captured.get("kind") == "policy":
-        chunks = stream_policy_context_answer(
-            str(captured["question"]),
-            captured["documents"],  # type: ignore[arg-type]
-            dependencies.settings,
-        )
-    elif captured.get("kind") == "pdf":
-        chunks = stream_pdf_answer(
-            str(captured["question"]),
-            captured["documents"],  # type: ignore[arg-type]
-            dependencies.settings,
-        )
+    if pending:
+        chunks = pending[0]
     else:
-        chunks = iter([state.answer]) if state.answer else iter(())
+        chunks = iter([state.answer] if state.answer else [])
 
     return PreparedChatStream(
         chunks=chunks,

@@ -1,12 +1,10 @@
 from collections.abc import Callable
 
 from langchain_core.documents import Document
-from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 
 from app.core.config import Settings, get_settings
 from app.rag.generation import format_context
+from app.rag.llm import create_json_chain
 from app.rag.models import EvidenceDecision
 from app.rag.policy import (
     is_food_delivery_question,
@@ -19,18 +17,12 @@ GradeEvidence = Callable[[str, list[Document]], EvidenceDecision | dict]
 
 def create_evidence_grader(settings: Settings | None = None) -> GradeEvidence:
     resolved_settings = settings or get_settings()
-    llm = ChatOpenAI(
-        api_key=resolved_settings.openai_api_key,
-        model=resolved_settings.openai_chat_model,
-        temperature=0,
+    chain = create_json_chain(
+        resolved_settings,
+        resolved_settings.openai_chat_model,
+        EVIDENCE_GRADER_SYSTEM_PROMPT,
+        EVIDENCE_GRADER_USER_PROMPT,
     )
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", EVIDENCE_GRADER_SYSTEM_PROMPT),
-            ("human", EVIDENCE_GRADER_USER_PROMPT),
-        ]
-    )
-    chain = prompt | llm | JsonOutputParser()
 
     def grade(question: str, documents: list[Document]) -> EvidenceDecision:
         result = chain.invoke(
