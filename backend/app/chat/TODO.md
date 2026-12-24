@@ -5,6 +5,7 @@
 - (없음)
 
 ## DONE
+- 2026-12-24 RAG의 근거 평가·답변 생성 LLM이 실패하면 500 대신 장애 안내 답을 준다(`core/SPEC.md`). LLM 실패가 아닌 오류는 500 그대로다
 - 2026-12-23 RAG 워크플로(`graph/workflow.py`) 리팩토링. 일반 응답과 스트림이 의존성 조립·그래프 실행을 함께 쓴다. `chat`이 쓰는 `augment_question_with_history`는 공개 이름으로 바꿈. 동작 변경 없음
 - 2026-12-23 의존 방향 테스트 보완: `api`를 제외한 폴더는 `api.schemas`만 import할 수 있게 검사(PR #15 자동 리뷰 의견)
 - 2026-12-23 `ontology/rag/chat.py`를 `chat/routing.py`로 이동(사용자 승인). 온톨로지와 RAG를 모두 부르는 조정자라 온톨로지 밖에 둔다. 동작 변경 없음

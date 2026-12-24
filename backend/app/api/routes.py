@@ -19,6 +19,9 @@ from app.core.errors import InvalidRequestError
 from app.graph.workflow import PreparedChatStream
 from app.rag.cache import get_query_cache
 
+# 프론트엔드 입력창(ChatInput.tsx)의 제한과 같아야 한다.
+MAX_QUESTION_LENGTH = 1000
+
 router = APIRouter()
 health_router = APIRouter()
 legacy_router = APIRouter()
@@ -100,10 +103,18 @@ def get_intent_classifier():
     return create_intent_classifier()
 
 
-def execute_chat(request: ChatRequest) -> ChatResponse:
+def validated_question(request: ChatRequest) -> str:
     question = request.question.strip()
     if not question:
         raise InvalidRequestError("질문을 입력하세요.")
+    # 스키마의 max_length로 막으면 이유를 알 수 없는 일반 422 문구가 나가서 여기서 검사한다.
+    if len(question) > MAX_QUESTION_LENGTH:
+        raise InvalidRequestError(f"질문은 {MAX_QUESTION_LENGTH:,}자까지 입력할 수 있습니다.")
+    return question
+
+
+def execute_chat(request: ChatRequest) -> ChatResponse:
+    question = validated_question(request)
     # 질문 종류별 담당: 판정은 온톨로지만, 정보는 온톨로지 조회 → 기존 RAG(정보 모드), 인사는 일반 답변.
     rag_chat, _ = rag_info_mode_dependencies()
     return run_ontology_chat(
@@ -120,15 +131,13 @@ def execute_chat(request: ChatRequest) -> ChatResponse:
     summary="스트리밍 질의응답 (SSE)",
     responses={400: {"model": ErrorResponse}},
     description=(
-        "답변을 Server-Sent Events 형식으로 토큰 단위 스트리밍합니다.\n\n"
+        "답변을 Server-Sent Events 형식으로 줄 단위 스트리밍합니다.\n\n"
         "이벤트 순서: `token` (반복) → `done` (최종 응답 + 출처)\n\n"
         "오류 발생 시 `error` 이벤트가 전송됩니다."
     ),
 )
 def chat_stream(request: ChatRequest) -> StreamingResponse:
-    question = request.question.strip()
-    if not question:
-        raise InvalidRequestError("질문을 입력하세요.")
+    question = validated_question(request)
     _, rag_stream = rag_info_mode_dependencies()
     prepared = prepare_ontology_chat_stream(
         question,
