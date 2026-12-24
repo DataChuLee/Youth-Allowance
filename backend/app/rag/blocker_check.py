@@ -1,9 +1,13 @@
+import logging
 from collections.abc import Callable
 
 from app.core.config import Settings, get_settings
+from app.core.llm import log_llm_failure
 from app.rag.llm import create_json_chain
 from app.rag.models import PolicyBlocker
-from app.rag.prompts import BLOCKER_CHECK_SYSTEM_PROMPT, BLOCKER_CHECK_USER_PROMPT
+from app.rag.prompts import BLOCKER_CHECK
+
+logger = logging.getLogger(__name__)
 
 ConfirmBlockers = Callable[[str, list[PolicyBlocker]], list[PolicyBlocker]]
 
@@ -36,8 +40,7 @@ def create_blocker_confirmer(settings: Settings | None = None) -> ConfirmBlocker
     chain = create_json_chain(
         resolved_settings,
         resolved_settings.openai_blocker_check_model,
-        BLOCKER_CHECK_SYSTEM_PROMPT,
-        BLOCKER_CHECK_USER_PROMPT,
+        BLOCKER_CHECK,
     )
 
     def confirm(question: str, blockers: list[PolicyBlocker]) -> list[PolicyBlocker]:
@@ -47,8 +50,9 @@ def create_blocker_confirmer(settings: Settings | None = None) -> ConfirmBlocker
             decision = chain.invoke(
                 {"question": question, "candidates": format_blocker_candidates(blockers)}
             )
-        except Exception:
+        except Exception as exc:
             # 확인 호출이 실패해도 차단을 풀지 않는다(안전 우선).
+            log_llm_failure(logger, "사용 제한 확인", exc)
             return blockers
         return select_confirmed_blockers(blockers, decision)
 

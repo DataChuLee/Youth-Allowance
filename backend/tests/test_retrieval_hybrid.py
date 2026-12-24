@@ -169,6 +169,8 @@ def test_create_ensemble_retriever_loads_faiss_index_and_builds_bm25_from_docsto
     (index_dir / "index.pkl").write_bytes(b"trusted-test-docstore")
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_embedding_model="test-embedding-model",
         faiss_index_dir=index_dir,
         retrieval_top_k=2,
@@ -189,6 +191,8 @@ def test_create_ensemble_retriever_loads_faiss_index_and_builds_bm25_from_docsto
     assert captured["embedding_kwargs"] == {
         "api_key": "test-key",
         "model": "test-embedding-model",
+        "timeout": 30,
+        "max_retries": 1,
     }
     assert Path(str(captured["faiss_index_dir"])) == index_dir.resolve()
     assert captured["faiss_kwargs"] == {"allow_dangerous_deserialization": True}
@@ -226,6 +230,8 @@ def test_create_ensemble_retriever_reports_unavailable_for_corrupt_faiss(
     (index_dir / "index.pkl").write_bytes(b"corrupt")
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_embedding_model="test-embedding-model",
         faiss_index_dir=index_dir,
         retrieval_top_k=5,
@@ -263,6 +269,8 @@ def test_create_ensemble_retriever_never_loads_faiss_outside_trusted_root(
 
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_embedding_model="test-embedding-model",
         faiss_index_dir=outside_index,
         retrieval_top_k=5,

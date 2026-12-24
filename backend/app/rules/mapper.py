@@ -11,6 +11,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
+from app.core.llm import openai_client_options
 from app.rules.handlers import PAYMENT_PATHS, RuleVerdict, check_eligibility, find_rule, resolve_spending, unclear
 from app.rules.loader import load_rules
 
@@ -170,9 +171,9 @@ def create_rule_mapper(settings: Settings | None = None, model: str | None = Non
     resolved = settings or get_settings()
     spending, eligibility = load_rules("spending"), load_rules("eligibility")
     llm = ChatOpenAI(
-        api_key=resolved.openai_api_key,
         model=model or resolved.openai_rule_mapper_model,
         temperature=0,
+        **openai_client_options(resolved),
     ).with_structured_output(RuleMatch, method="function_calling")
     system = MAPPER_SYSTEM_PROMPT.format(catalog=build_rule_catalog(spending, eligibility))
 

@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.rag.llm import create_json_chain
-from app.rag.prompts import QUERY_PLANNER_SYSTEM_PROMPT, QUERY_PLANNER_USER_PROMPT
+from app.rag.prompts import QUERY_PLANNER
 
 
 class QueryPlan(BaseModel):
@@ -26,8 +26,7 @@ def create_query_planner(settings: Settings | None = None) -> PlanQuery:
     chain = create_json_chain(
         resolved_settings,
         resolved_settings.openai_chat_model,
-        QUERY_PLANNER_SYSTEM_PROMPT,
-        QUERY_PLANNER_USER_PROMPT,
+        QUERY_PLANNER,
     )
 
     def plan_query(question: str) -> QueryPlan:

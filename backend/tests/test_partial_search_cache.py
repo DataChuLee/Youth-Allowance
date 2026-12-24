@@ -51,7 +51,7 @@ def cache(monkeypatch) -> FakeCache:
 def run_node(bm25: FakeSearch, vector: FakeSearch, *, expand: bool = True) -> list[str]:
     retriever = HybridRRFRetriever(bm25_retriever=bm25, vector_retriever=vector, top_k=5)
     node = workflow.retrieve_pdf_node(
-        lambda query: normalize_retrieved_documents(retriever.invoke(query)), SETTINGS, expand
+        lambda query: normalize_retrieved_documents(retriever.invoke(query)), SETTINGS, expand, str.strip
     )
     state = node(GraphState(question="신청 자격", search_queries=["신청 자격", "제출 서류"]))
     return sorted(item.document.metadata["chunk_id"] for item in state.retrieved_documents)
@@ -78,7 +78,7 @@ def test_result_is_not_cached_when_one_query_is_unavailable(cache) -> None:
             raise RetrievalUnavailableError("x")
         return normalize_retrieved_documents(FakeSearch("b").invoke(query))
 
-    state = workflow.retrieve_pdf_node(search, SETTINGS, True)(
+    state = workflow.retrieve_pdf_node(search, SETTINGS, True, str.strip)(
         GraphState(question="신청 자격", search_queries=["신청 자격", "제출 서류"])
     )
 
@@ -113,3 +113,20 @@ def test_failures_of_concurrent_requests_are_not_mixed() -> None:
         thread.join()
 
     assert failed == {"실패": True, "정상": False}
+
+
+@pytest.mark.parametrize("planner_fails", [True, False])
+def test_result_is_cached_only_when_queries_were_planned(cache, planner_fails) -> None:
+    def plan(question: str) -> list[str]:
+        if planner_fails:
+            raise TimeoutError
+        return [question, "제출 서류"]
+
+    state = workflow.plan_queries_node(plan)(GraphState(question="신청 자격"))
+    search = FakeSearch("b")
+    state = workflow.retrieve_pdf_node(
+        lambda query: normalize_retrieved_documents(search.invoke(query)), SETTINGS, True, str.strip
+    )(state)
+
+    assert len(state.retrieved_documents) == 1
+    assert bool(cache.saved) is not planner_fails

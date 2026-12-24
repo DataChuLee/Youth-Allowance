@@ -10,6 +10,8 @@ class GraphState(BaseModel):
     question: str
     intent: Literal["general_answer", "rag"] = "rag"
     search_queries: list[str] = Field(default_factory=list)
+    # 검색어를 만들지 못해 원 질문만으로 검색했다. 이 결과는 캐시에 저장하지 않는다.
+    query_planning_failed: bool = False
     retrieved_documents: list[RetrievedDocument] = Field(default_factory=list)
     evidence: EvidenceDecision = Field(default_factory=EvidenceDecision)
     policy: PolicyDecision = Field(default_factory=PolicyDecision)

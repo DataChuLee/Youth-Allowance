@@ -5,10 +5,7 @@ from pydantic import ValidationError
 from app.core.config import Settings, get_settings
 from app.rag.llm import create_json_chain
 from app.rag.models import IntentDecision
-from app.rag.prompts import (
-    INTENT_CLASSIFIER_SYSTEM_PROMPT,
-    INTENT_CLASSIFIER_USER_PROMPT,
-)
+from app.rag.prompts import INTENT_CLASSIFIER
 
 ClassifyIntent = Callable[[str], IntentDecision | dict]
 
@@ -25,8 +22,7 @@ def create_intent_classifier(settings: Settings | None = None) -> ClassifyIntent
     chain = create_json_chain(
         resolved_settings,
         resolved_settings.openai_chat_model,
-        INTENT_CLASSIFIER_SYSTEM_PROMPT,
-        INTENT_CLASSIFIER_USER_PROMPT,
+        INTENT_CLASSIFIER,
     )
 
     def classify(question: str) -> IntentDecision:

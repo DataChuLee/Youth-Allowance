@@ -8,12 +8,16 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable
 
 from app.core.errors import AppError
+from app.core.llm import log_llm_failure, openai_client_options
 from app.ontology.rag.answer import (
+    GUIDANCE_HEADLINE,
     LOOKUP_ACTION,
+    OUTAGE_HEADLINE,
     OntologyAnswer,
     compose_answer,
     compose_guidance_answer,
@@ -24,7 +28,6 @@ from app.ontology.rag.answer import (
 )
 from app.ontology.rag.linker import (
     JUDGMENT_ACTIONS,
-    LINK_SYSTEM_PROMPT,
     OntologyLink,
     alias_hits,
     booklet_year,
@@ -32,13 +35,12 @@ from app.ontology.rag.linker import (
     has_unconfirmed_term,
     to_action_payload,
 )
+from app.ontology.rag.prompts import EXPLAIN, LINK
+
+logger = logging.getLogger(__name__)
 
 LinkFn = Callable[[str, str], OntologyLink]
 ExplainFn = Callable[[str, str], str]
-
-EXPLAIN_SYSTEM_PROMPT = """너는 서울시 청년수당 안내 챗봇이다. 아래 판정 결론은 이미 정해졌고 바꿀 수 없다.
-결론을 반복하거나 뒤집지 말고, 사용자가 실제로 하면 되는 일을 1~2문장으로 덧붙여라(예: 결제 방법, 준비할 것).
-판정과 근거에 없는 사실은 지어내지 마라."""
 
 
 class OntologyAnswerer:
@@ -50,7 +52,7 @@ class OntologyAnswerer:
     def system_prompt(self, hints: list[str]) -> str:
         year = booklet_year(self.layer)
         year_line = f"- {year}년 기준 날짜다. 연도가 없으면 {year}년으로 본다.\n" if year else ""
-        prompt = LINK_SYSTEM_PROMPT.format(catalog=build_catalog(self.layer), year_line=year_line)
+        prompt = LINK.system.format(catalog=build_catalog(self.layer), year_line=year_line)
         if hints:
             prompt += "\n\n질문에 그대로 나온 목록 표현: " + ", ".join(hints)
         return prompt
@@ -69,8 +71,10 @@ class OntologyAnswerer:
             return self.guidance(hits)
         try:
             link = self.link(self.system_prompt([f"{h.term}({h.object_id})" for h in hits if h.verified]), link_text or question)
-        except Exception:
-            return self.guidance(hits)  # 연결 실패: 질문 종류를 모르니 안전한 쪽(안내 답)
+        except Exception as exc:
+            # 연결 실패: 질문 종류를 모르니 RAG로 보내지 않는다. 책자에 답이 없는 것처럼 말하지도 않는다.
+            log_llm_failure(logger, "온톨로지 연결", exc)
+            return self.outage()
         if link.unverified_alias:
             return self.guidance(hits)
         if link.action == LOOKUP_ACTION:
@@ -85,12 +89,18 @@ class OntologyAnswerer:
 
     def guidance(self, hits=()) -> OntologyAnswer:
         """안내 답(안내책자로 확인할 수 없음 + 데이터의 문의처). 챗봇 라우터도 쓴다."""
+        return self._guidance(GUIDANCE_HEADLINE, hits)
+
+    def outage(self) -> OntologyAnswer:
+        """LLM 장애로 답을 확인하지 못했을 때의 안내 답(일시적인 오류 + 문의처)."""
+        return self._guidance(OUTAGE_HEADLINE)
+
+    def _guidance(self, headline: str, hits=()) -> OntologyAnswer:
         try:
-            return compose_guidance_answer(self.layer, hits=hits)
+            return compose_guidance_answer(self.layer, hits=hits, headline=headline)
         except AppError:
             # DB를 읽을 수 없으면 문의처도 데이터에서 못 찾는다. 고정 안내 문장만 준다.
-            return OntologyAnswer(action="guidance", verdict="unclear", answer="안내책자 기준으로 확인할 수 없는 질문입니다.",
-                                  kind="guidance")
+            return OntologyAnswer(action="guidance", verdict="unclear", answer=headline, kind="guidance")
 
     def _lookup(self, question: str, link: OntologyLink, hits) -> OntologyAnswer | None:
         """온톨로지 조회. 못 찾으면 None(호출한 쪽 _fallback이 RAG에 맡길지 안내 답을 줄지 정한다).
@@ -147,8 +157,9 @@ class OntologyAnswerer:
         if composed is None or self.explain is None or composed.verdict == "prohibited":
             return composed
         try:
-            raw = self.explain(EXPLAIN_SYSTEM_PROMPT, f"질문: {question}\n\n판정:\n{composed.answer}")
-        except Exception:
+            raw = self.explain(EXPLAIN.system, EXPLAIN.user.format(question=question, verdict=composed.answer))
+        except Exception as exc:
+            log_llm_failure(logger, "보조 설명", exc)
             return composed  # 보조 설명은 덧붙이는 것이라 실패하면 템플릿 결론만 준다
         extra = guard_explanation(composed.verdict, raw)
         if extra:
@@ -186,12 +197,14 @@ def create_answerer(settings=None) -> OntologyAnswerer:
 
     resolved = settings or get_settings()
     layer = OntologyLayer(resolved.ontology_db_path, resolved.ontology_audit_db_path, default_handlers())
-    linker = ChatOpenAI(api_key=resolved.openai_api_key, model=resolved.openai_rule_mapper_model, temperature=0
+    options = openai_client_options(resolved)
+    linker = ChatOpenAI(model=resolved.openai_rule_mapper_model, temperature=0, metadata=LINK.metadata, **options
                         ).with_structured_output(OntologyLink, method="function_calling")
-    writer = ChatOpenAI(api_key=resolved.openai_api_key, model=resolved.openai_answer_model or resolved.openai_chat_model, temperature=0)
+    writer = ChatOpenAI(model=resolved.openai_answer_model or resolved.openai_chat_model, temperature=0,
+                        metadata=EXPLAIN.metadata, **options)
 
     def link(system: str, question: str) -> OntologyLink:
-        return OntologyLink.model_validate(linker.invoke([("system", system), ("human", question)]))
+        return OntologyLink.model_validate(linker.invoke([("system", system), ("human", LINK.user.format(question=question))]))
 
     def explain(system: str, text: str) -> str:
         return str(writer.invoke([("system", system), ("human", text)]).content)

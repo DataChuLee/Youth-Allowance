@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 import threading
@@ -14,8 +15,10 @@ from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import Settings, get_settings
 from app.core.errors import IndexMissingError, RetrievalUnavailableError
+from app.core.llm import openai_client_options
 from app.rag.faiss_index import (
     assert_faiss_index_exists,
+    fingerprint_index,
     load_documents_from_faiss_store,
     load_trusted_faiss_store,
 )
@@ -166,6 +169,8 @@ class HybridRRFRetriever:
     top_k: int
     candidate_k: int = DEFAULT_RETRIEVAL_CANDIDATE_K
     rrf_k: int = DEFAULT_RETRIEVAL_RRF_K
+    # 메모리에 올린 인덱스의 식별값. 검색 캐시를 인덱스별로 나눌 때 쓴다.
+    index_id: str = ""
 
     def invoke(self, question: str) -> list[Document]:
         normalized = normalize_for_retrieval(question)
@@ -277,9 +282,10 @@ def create_ensemble_retriever(settings: Settings | None = None) -> HybridRRFRetr
 
     try:
         embeddings = OpenAIEmbeddings(
-            api_key=resolved_settings.openai_api_key,
             model=resolved_settings.openai_embedding_model,
+            **openai_client_options(resolved_settings),
         )
+        index_id = fingerprint_index(index_dir)
         vector_store = load_trusted_faiss_store(index_dir, embeddings)
         vector_retriever = vector_store.as_retriever(search_kwargs={"k": candidate_k})
         try:
@@ -303,6 +309,7 @@ def create_ensemble_retriever(settings: Settings | None = None) -> HybridRRFRetr
         top_k=resolved_settings.retrieval_top_k,
         candidate_k=candidate_k,
         rrf_k=resolved_settings.retrieval_rrf_k,
+        index_id=index_id,
     )
 
 
@@ -325,6 +332,24 @@ def get_shared_retriever(settings: Settings) -> HybridRRFRetriever:
         if key not in _SHARED_RETRIEVERS:
             _SHARED_RETRIEVERS[key] = create_ensemble_retriever(settings)
         return _SHARED_RETRIEVERS[key]
+
+
+def search_cache_key(question: str, settings: Settings) -> str:
+    """같은 인덱스와 검색 설정으로 찾은 결과만 다시 쓰게 하는 캐시 키.
+
+    디스크가 아니라 메모리의 인덱스 기준이다. 재시작 전에는 디스크의 인덱스가 바뀌어도 이전 인덱스로 검색한다.
+    """
+    return json.dumps(
+        [
+            question.strip(),
+            get_shared_retriever(settings).index_id,
+            settings.openai_embedding_model,
+            settings.retrieval_top_k,
+            settings.retrieval_candidate_k,
+            settings.retrieval_rrf_k,
+        ],
+        ensure_ascii=False,
+    )
 
 
 def retrieve_pdf_documents_with_ensemble(
