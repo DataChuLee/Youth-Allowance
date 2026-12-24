@@ -14,6 +14,7 @@
 - JSON을 돌려주는 LLM 단계(의도 분류·질의 생성·근거 평가·차단 확인)의 체인은 `llm.py`의 `create_json_chain`으로 만든다(2026-12-23). 단계별 모델·프롬프트는 `tests/test_json_llm_steps.py`가 고정한다.
 - FAISS 인덱스의 신뢰 경계 검증과 로드는 `faiss_index.py`, 검색과 결과 병합은 `retrieval.py`에 둔다(2026-12-23). 검색 단계의 동작은 `tests/test_retrieval_steps.py`가 고정한다.
 - 검색이나 인덱스 로드가 실패하면 `retrieval.py`가 WARNING 로그를 남긴다(2026-12-24). 한쪽 검색만 실패하면 답변은 그대로 나가 장애를 알기 어려웠다. 오류 문구에는 키 일부나 질문이 섞일 수 있어 오류 종류만 남긴다.
+- 검색이 하나라도 실패한 결과는 답변에는 쓰되 캐시에 저장하지 않는다(2026-12-24). 저장하면 장애가 풀린 뒤에도 TTL 동안 품질이 낮은 답이 나간다. 실패 여부는 `retrieval.py`의 `track_search_failures`가 요청마다 따로 모은다.
 
 ## 남은 일
 

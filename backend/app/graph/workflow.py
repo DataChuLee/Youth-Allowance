@@ -29,6 +29,7 @@ from app.rag.retrieval import (
     RetrieveDocuments,
     retrieve_pdf_documents_with_ensemble,
     retrieve_with_queries,
+    track_search_failures,
 )
 from app.rag.sources import document_to_source
 from app.rules.answer import build_rule_answer, rule_sources
@@ -251,23 +252,26 @@ def retrieve_pdf_node(
             return state
 
         try:
-            if use_query_expansion:
-                search_queries = state.search_queries or [state.question]
-                state.retrieved_documents = retrieve_with_queries(
-                    state.question,
-                    search_queries,
-                    retrieve_documents=retrieve_documents,
-                    max_docs=max(settings.retrieval_top_k, 8),
-                    per_query_k=settings.retrieval_top_k,
-                )
-            else:
-                state.retrieved_documents = retrieve_documents(state.question)
+            with track_search_failures() as failures:
+                if use_query_expansion:
+                    search_queries = state.search_queries or [state.question]
+                    state.retrieved_documents = retrieve_with_queries(
+                        state.question,
+                        search_queries,
+                        retrieve_documents=retrieve_documents,
+                        max_docs=max(settings.retrieval_top_k, 8),
+                        per_query_k=settings.retrieval_top_k,
+                    )
+                else:
+                    state.retrieved_documents = retrieve_documents(state.question)
         except (IndexMissingError, RetrievalUnavailableError) as exc:
             state.retrieved_documents = []
             state.evidence = _insufficient_evidence(str(exc))
             return state
 
-        cache.set(cache_key, state.retrieved_documents)
+        # 일부 검색이 빠진 결과를 저장하면 장애가 풀린 뒤에도 TTL 동안 그 결과로 답한다.
+        if not failures:
+            cache.set(cache_key, state.retrieved_documents)
         return state
 
     return node

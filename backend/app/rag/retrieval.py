@@ -1,7 +1,9 @@
 import logging
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
@@ -37,6 +39,26 @@ DEFAULT_RETRIEVAL_RRF_K = 60
 INDEX_UNREADABLE_MESSAGE = "FAISS 인덱스를 읽을 수 없습니다."
 
 RetrieveDocuments = Callable[[str], list[RetrievedDocument]]
+
+# 검색기는 요청들이 함께 쓰므로 실패 기록을 검색기에 두지 않고 요청(컨텍스트)마다 따로 둔다.
+_search_failures: ContextVar[list[str] | None] = ContextVar("search_failures", default=None)
+
+
+@contextmanager
+def track_search_failures() -> Iterator[list[str]]:
+    """블록 안에서 실패한 검색을 모은다. 비어 있지 않으면 결과가 있어도 일부가 빠진 것이다."""
+    failures: list[str] = []
+    token = _search_failures.set(failures)
+    try:
+        yield failures
+    finally:
+        _search_failures.reset(token)
+
+
+def _record_search_failure(name: str) -> None:
+    failures = _search_failures.get()
+    if failures is not None:
+        failures.append(name)
 
 
 def tokenize_for_bm25(text: str) -> list[str]:
@@ -98,7 +120,10 @@ def rrf_merge_documents(
     scores: dict[str, float] = {}
     documents_by_key: dict[str, Document] = {}
 
-    for source, weight, documents in (("bm25", alpha, bm25_docs), ("vector", 1 - alpha, vector_docs)):
+    for source, weight, documents in (
+        ("bm25", alpha, bm25_docs),
+        ("vector", 1 - alpha, vector_docs),
+    ):
         for rank, document in enumerate(documents):
             key = document_key(document, f"{source}-{rank}")
             scores[key] = scores.get(key, 0.0) + weight * (1 / (rrf_k + rank + 1))
@@ -130,6 +155,7 @@ def _search_or_none(name: str, search: Callable[[], list[Document]]) -> list[Doc
     except Exception as exc:
         # 오류 문구에는 키 일부나 질문이 섞일 수 있어 종류만 남긴다.
         logger.warning("%s 검색 실패: %s", name, type(exc).__name__)
+        _record_search_failure(name)
         return None
 
 
@@ -188,8 +214,11 @@ def _search_each_query(
         try:
             documents = normalize_retrieved_documents(retrieve_documents(query))
         except RetrievalUnavailableError:
+            _record_search_failure("확장 질의")
             continue
-        documents_by_query.append([clone_with_retrieved_query(item, query) for item in documents[:per_query_k]])
+        documents_by_query.append(
+            [clone_with_retrieved_query(item, query) for item in documents[:per_query_k]]
+        )
 
     if search_queries and not documents_by_query:
         raise RetrievalUnavailableError("모든 확장 질의의 PDF 검색이 실패했습니다.")
@@ -237,6 +266,7 @@ def create_ensemble_retriever(settings: Settings | None = None) -> HybridRRFRetr
     try:
         index_dir = assert_faiss_index_exists(Path(resolved_settings.faiss_index_dir))
     except IndexMissingError as exc:
+        logger.warning("FAISS 인덱스가 없어 PDF 검색을 할 수 없음")
         raise IndexMissingError(
             "FAISS 인덱스가 없습니다. 먼저 python -m app.indexing.index_pdf를 실행하세요."
         ) from exc
