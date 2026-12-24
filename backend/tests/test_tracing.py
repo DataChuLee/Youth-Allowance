@@ -3,9 +3,14 @@
 가짜 LangSmith 서버를 로컬에 띄워 SDK가 실제로 보낸 바이트를 검사한다.
 """
 
+import asyncio
+import importlib
+import json
 import logging
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from inspect import iscoroutinefunction
+from pathlib import Path
 
 import langsmith
 import pytest
@@ -16,7 +21,7 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from langchain_openai import ChatOpenAI
 from langsmith import run_trees, utils
 
-from app.core.config import Settings
+from app.core.config import BACKEND_DIR, Settings, get_settings
 from app.core.llm import LLMStageError
 from app.core.tracing import configure_tracing
 from app.graph import workflow
@@ -209,3 +214,70 @@ def test_server_startup_reads_tracing_settings_from_file(server, monkeypatch, tm
 
     with TestClient(app):
         assert utils.tracing_is_enabled() is True
+
+
+BENCHMARK_SCRIPTS = sorted(path.stem for path in (BACKEND_DIR / "benchmarks").glob("run_*.py"))
+BENCHMARK_RUNS = [(name, []) for name in BENCHMARK_SCRIPTS if name != "run_eval_v1"] + [
+    ("run_eval_v1", [stage]) for stage in ("retrieval", "answer", "judge")
+]
+
+
+@pytest.fixture
+def fresh_settings():
+    """이 테스트의 환경변수로 만든 설정이 다른 테스트로 새지 않게 한다."""
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(("name", "args"), BENCHMARK_RUNS)
+def test_benchmark_configures_tracing_before_running(monkeypatch, tmp_path, fresh_settings, name, args) -> None:
+    class Configured(Exception):
+        pass
+
+    def stop(_settings) -> None:
+        raise Configured
+
+    script = importlib.import_module(f"benchmarks.{name}")
+    monkeypatch.setattr(script, "configure_tracing", stop)
+    # 설정을 빠뜨린 스크립트는 끝까지 실행된다. 그때도 로컬의 실제 측정 결과를 덮어쓰지 않게 한다.
+    results = tmp_path / "results"
+    monkeypatch.setattr(script, "RESULTS_DIR", results, raising=False)
+    monkeypatch.setattr(script, "OUTPUT_PATH", results / "out.json", raising=False)
+    if "--output" in Path(script.__file__).read_text(encoding="utf-8"):
+        args = [*args, "--output", str(results / "out.jsonl")]
+    monkeypatch.setattr("sys.argv", [name, *args, "--execute"])
+
+    entry = getattr(script, "main", None) or script.run
+    with pytest.raises(Configured):
+        if iscoroutinefunction(entry):
+            asyncio.run(entry())
+        else:
+            entry()
+    assert not results.exists()
+
+
+def test_benchmark_does_not_send_content_when_shell_enables_tracing(
+    server, fake_llm, monkeypatch, tmp_path, fresh_settings
+) -> None:
+    from benchmarks import run_policy
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    # conftest가 false로 둔 이전 이름의 변수가 우선하므로 지운다.
+    monkeypatch.delenv("LANGCHAIN_TRACING_V2")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "ls-key")
+    monkeypatch.setenv("APP_ENV", "production")
+    utils.get_env_var.cache_clear()
+    cases = tmp_path / "cases.jsonl"
+    dataset = BACKEND_DIR / "benchmarks" / "datasets" / "policy_safety_v1.jsonl"
+    case = json.loads(dataset.read_text(encoding="utf-8").splitlines()[0])
+    cases.write_text(json.dumps({**case, "question": "SECRETQUESTION"}), encoding="utf-8")
+    output = tmp_path / "out.jsonl"
+    monkeypatch.setattr("sys.argv", ["run_policy", "--cases", str(cases), "--output", str(output), "--execute"])
+
+    run_policy.main()
+
+    assert "SECRETANSWER" in output.read_text(encoding="utf-8")
+    payload = sent(server)
+    assert "policy_context" in payload
+    assert [secret for secret in SECRETS if secret in payload] == []

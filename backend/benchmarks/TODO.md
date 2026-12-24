@@ -7,6 +7,7 @@
 - 캐시 모듈이 `app/rag/cache.py`로 옮겨져 `run_eval_v1.py`의 import를 바꿨다(2026-12-23). 측정 중 캐시를 끄는 동작은 그대로다.
 - FAISS 인덱스를 검증하고 여는 함수가 `app/rag/faiss_index.py`로 옮겨져 스크립트 4개의 import를 바꿨다(2026-12-23). 동작은 그대로다.
 - LLM 단계 실패는 `LLMStageError`로 감싸져 올라오므로 `run_eval_v1.py`·`run_policy.py`는 원인 예외(`__cause__`)의 종류를 기록한다(2026-12-24).
+- 외부 API를 부르는 `run_*.py`는 실행 전에 `configure_tracing()`을 부른다(2026-12-24). 셸에 LangSmith 변수가 켜져 있으면 질문·책자 본문·답변이 그대로 전송되는 것을 확인했다. 새 스크립트가 빠뜨리면 `tests/test_tracing.py`가 실패한다.
 - 결과 JSONL과 요약 JSON은 재현 가능한 실행 산출물이므로 Git에서 제외한다.
 
 ## 남은 일

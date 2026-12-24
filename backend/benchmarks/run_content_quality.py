@@ -15,6 +15,7 @@ from typing import Any
 from langchain_core.embeddings import Embeddings
 
 from app.core.config import Settings, get_settings
+from app.core.tracing import configure_tracing
 from app.rag.faiss_index import load_trusted_faiss_store
 from app.rag.retrieval import retrieve_pdf_documents_with_ensemble
 from benchmarks.build_content_quality_v1 import read_jsonl
@@ -141,6 +142,7 @@ async def run() -> None:
         return
 
     settings = get_settings()
+    configure_tracing(settings)
     policy_runs = {str(row["id"]): row for row in read_jsonl(args.policy_runs)}
     chunk_texts = load_chunk_texts(settings)
     faithfulness_metric, correctness_metric = await create_ragas_metrics(settings)
