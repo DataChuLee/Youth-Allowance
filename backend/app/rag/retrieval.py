@@ -1,3 +1,4 @@
+import logging
 import re
 import threading
 from collections.abc import Callable
@@ -28,6 +29,8 @@ from app.rag.query_preprocessing import (
     expand_synonyms,
     normalize_for_retrieval,
 )
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_RETRIEVAL_CANDIDATE_K = 20
 DEFAULT_RETRIEVAL_RRF_K = 60
@@ -120,11 +123,13 @@ def retrieve_bm25_expanded(
     return list(deduped.values())
 
 
-def _search_or_none(search: Callable[[], list[Document]]) -> list[Document] | None:
-    """검색이 실패하면 None을 돌려준다. 결과가 없는 것([])과 구분한다."""
+def _search_or_none(name: str, search: Callable[[], list[Document]]) -> list[Document] | None:
+    """검색이 실패하면 로그를 남기고 None을 돌려준다. 결과가 없는 것([])과 구분한다."""
     try:
         return search()
-    except Exception:
+    except Exception as exc:
+        # 오류 문구에는 키 일부나 질문이 섞일 수 있어 종류만 남긴다.
+        logger.warning("%s 검색 실패: %s", name, type(exc).__name__)
         return None
 
 
@@ -142,10 +147,11 @@ class HybridRRFRetriever:
         bm25_docs = vector_docs = None
         if self.bm25_retriever is not None:
             bm25_docs = _search_or_none(
-                lambda: retrieve_bm25_expanded(normalized, self.bm25_retriever, candidate_k=self.candidate_k)
+                "키워드(BM25)",
+                lambda: retrieve_bm25_expanded(normalized, self.bm25_retriever, candidate_k=self.candidate_k),
             )
         if self.vector_retriever is not None:
-            vector_docs = _search_or_none(lambda: self.vector_retriever.invoke(normalized))
+            vector_docs = _search_or_none("벡터(FAISS)", lambda: self.vector_retriever.invoke(normalized))
 
         # 한쪽이라도 검색에 성공했으면 그 결과로 답한다.
         if bm25_docs is None and vector_docs is None:
@@ -236,6 +242,7 @@ def create_ensemble_retriever(settings: Settings | None = None) -> HybridRRFRetr
         ) from exc
     except RetrievalUnavailableError as exc:
         # 신뢰 경계를 벗어나거나 예상 파일이 아니면 위험한 역직렬화를 시도하지 않는다.
+        logger.warning("FAISS 인덱스 사용 거부: %s", exc)
         raise RetrievalUnavailableError(INDEX_UNREADABLE_MESSAGE) from exc
 
     try:
@@ -248,9 +255,11 @@ def create_ensemble_retriever(settings: Settings | None = None) -> HybridRRFRetr
         try:
             bm25_documents = load_documents_from_faiss_store(vector_store)
         except IndexMissingError:
+            logger.warning("FAISS 인덱스에 문서가 없어 키워드(BM25) 검색 없이 벡터 검색만 사용")
             bm25_documents = []
     except Exception as exc:
         # 손상되거나 호환되지 않는 FAISS 파일은 사용하지 않는다.
+        logger.warning("FAISS 인덱스 로드 실패: %s", type(exc).__name__)
         raise RetrievalUnavailableError(INDEX_UNREADABLE_MESSAGE) from exc
 
     bm25_retriever = None
