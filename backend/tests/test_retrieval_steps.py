@@ -211,3 +211,58 @@ def test_first_hit_is_kept_when_queries_find_the_same_document() -> None:
 
     assert [item.document.page_content for item in results] == ["먼저"]
     assert results[0].document.metadata["retrieved_by_query"] == "a"
+
+
+def warnings_from(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.name == retrieval.logger.name and r.levelname == "WARNING"]
+
+
+SECRET_ERROR = RuntimeError("Incorrect API key provided: sk-secret, 질문: 신청 자격")
+
+
+@pytest.mark.parametrize(
+    ("bm25", "vector", "failed"),
+    [
+        (FakeSearch(error=SECRET_ERROR), FakeSearch(make_document("v")), ["키워드(BM25)"]),
+        (FakeSearch(make_document("b")), FakeSearch(error=SECRET_ERROR), ["벡터(FAISS)"]),
+        (FakeSearch(error=SECRET_ERROR), FakeSearch(error=SECRET_ERROR), ["키워드(BM25)", "벡터(FAISS)"]),
+        (FakeSearch(), FakeSearch(), []),
+    ],
+)
+def test_failed_search_is_logged_without_error_details(caplog, bm25, vector, failed) -> None:
+    retriever = HybridRRFRetriever(bm25_retriever=bm25, vector_retriever=vector, top_k=5)
+
+    try:
+        retriever.invoke("신청 자격")
+    except RetrievalUnavailableError:
+        pass
+
+    # 오류 문구에는 키 일부나 질문이 섞일 수 있어 종류만 남긴다.
+    assert warnings_from(caplog) == [f"{name} 검색 실패: RuntimeError" for name in failed]
+    assert "sk-secret" not in caplog.text
+    assert "신청 자격" not in caplog.text
+
+
+def test_unreadable_index_is_logged_without_error_details(index, monkeypatch, caplog) -> None:
+    monkeypatch.setattr(retrieval, "load_trusted_faiss_store", fail(SECRET_ERROR))
+
+    with pytest.raises(RetrievalUnavailableError):
+        create_ensemble_retriever(SETTINGS)
+
+    assert warnings_from(caplog) == ["FAISS 인덱스 로드 실패: RuntimeError"]
+    assert "sk-secret" not in caplog.text
+
+
+def test_rejected_index_is_logged_with_reason(index, monkeypatch, caplog) -> None:
+    monkeypatch.setattr(retrieval, "assert_faiss_index_exists", fail(RetrievalUnavailableError("범위를 벗어났습니다.")))
+
+    with pytest.raises(RetrievalUnavailableError):
+        create_ensemble_retriever(SETTINGS)
+
+    assert warnings_from(caplog) == ["FAISS 인덱스 사용 거부: 범위를 벗어났습니다."]
+
+
+def test_missing_keyword_documents_are_logged(index, caplog) -> None:
+    create_ensemble_retriever(SETTINGS)
+
+    assert warnings_from(caplog) == ["FAISS 인덱스에 문서가 없어 키워드(BM25) 검색 없이 벡터 검색만 사용"]
