@@ -7,6 +7,8 @@ import json
 import time
 from pathlib import Path
 
+from app.core.config import get_settings
+from app.core.tracing import configure_tracing
 from app.graph.workflow import run_chat_graph
 
 from benchmarks.models import load_policy_cases
@@ -46,6 +48,7 @@ def main() -> None:
         print(f"결과 저장 경로: {args.output}")
         return
 
+    configure_tracing(get_settings())
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as output:
         for case in cases:

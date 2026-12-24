@@ -9,6 +9,8 @@ import argparse
 import json
 from pathlib import Path
 
+from app.core.config import get_settings
+from app.core.tracing import configure_tracing
 from benchmarks.eval_v1 import rate
 from benchmarks.run_eval_v1 import disable_query_cache, load_index_manifest
 
@@ -38,6 +40,7 @@ def main() -> None:
 
     from app.graph.workflow import run_chat_graph
 
+    configure_tracing(get_settings())
     load_index_manifest()
     disable_query_cache()
     # keyword: 확인기 없이 기존 키워드 차단, confirm: 서비스 기본 확인기

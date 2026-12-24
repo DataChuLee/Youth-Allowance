@@ -15,6 +15,8 @@ import argparse
 import json
 from pathlib import Path
 
+from app.core.config import get_settings
+from app.core.tracing import configure_tracing
 from benchmarks.run_eval_v1 import RESULTS_DIR
 
 DEV_PATH = Path(__file__).resolve().parent / "datasets" / "rule_mapping_dev_v1.jsonl"
@@ -47,6 +49,7 @@ def main() -> None:
 
     from app.rules.mapper import create_rule_mapper, resolve_match
 
+    configure_tracing(get_settings())
     mapper = create_rule_mapper(model=args.model)
     rows = []
     for line in DEV_PATH.read_text(encoding="utf-8").splitlines():

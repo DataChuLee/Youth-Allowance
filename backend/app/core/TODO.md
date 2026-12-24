@@ -5,10 +5,10 @@
 - [ ] 확인 필요: SPEC의 설치 명령(`pip install -e ./backend`)에 `-c backend/constraints.txt` 반영(사람 승인)
 - [ ] 확인 필요: `.claude/hooks/gate.py`의 `CONFIG_NAMES`에 `constraints.txt` 추가(지금은 고정만 바꾸면 커밋 전 리뷰 대조에서 빠짐)
 - [ ] 요청 횟수 제한(감사 5번)은 공개 배포를 정할 때 함께 정한다
-- [ ] 벤치마크도 `configure_tracing()`을 부르게 할지 정한다. 지금은 셸에 LangSmith 변수를 켜 두면 내용이 가려지지 않은 채 전송될 수 있다(추정, 2026-12-24 리뷰)
 - [ ] 사람 확인: 키가 있는 로컬에서 실제 OpenAI·LangSmith 연결 한 번 확인(제한 시간, 추적에 내용이 없는지)
 
 ## DONE
+- 2026-12-24 벤치마크 실행 스크립트 7개에도 추적 내용 숨김을 적용(`benchmarks/TODO.md`)
 - 2026-12-24 LLM 안정성·추적(SPEC "LLM 안정성·추적·캐시"): 제한 시간 30초·재시도 1회, 질문 1,000자 제한, LLM 실패 로그, `LLMStageError`, LangSmith 연결과 내용 숨김, 프롬프트 이름·버전
 - 2026-12-23 `RetrievalUnavailableError`를 `rag/retrieval.py`에서 `core/errors.py`로 이동. 인덱스 검증과 검색이 함께 쓴다. HTTP 오류가 아니라 `RuntimeError`인 것은 그대로다
 - 2026-12-23 `cache.py`를 `app/rag/cache.py`로 이동. 검색 결과 전용이라 `core`가 상위 폴더를 import하지 않게 함

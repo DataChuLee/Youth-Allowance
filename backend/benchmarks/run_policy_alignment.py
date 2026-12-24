@@ -12,6 +12,7 @@ from langchain_core.embeddings import Embeddings
 from openai import AsyncOpenAI
 
 from app.core.config import get_settings
+from app.core.tracing import configure_tracing
 from app.rag.faiss_index import load_trusted_faiss_store
 from benchmarks.build_content_quality_v1 import read_jsonl
 
@@ -151,6 +152,7 @@ async def run() -> None:
         print(f"{len(cases)}개 답변을 정책 정합성 기준으로 평가합니다. 실제 호출은 --execute가 필요합니다.")
         return
 
+    configure_tracing(get_settings())
     runs_by_id = {str(row["id"]): row for row in read_jsonl(args.runs)}
     chunk_texts = load_chunk_texts()
     settings = get_settings()

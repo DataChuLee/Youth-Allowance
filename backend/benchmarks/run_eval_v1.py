@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from app.core.config import get_settings
+from app.core.tracing import configure_tracing
 from benchmarks.eval_v1 import (
     build_judge_messages,
     cohen_kappa,
@@ -55,7 +57,6 @@ def git_commit() -> str | None:
 
 
 def load_index_manifest() -> dict[str, Any]:
-    from app.core.config import get_settings
     from app.rag.faiss_index import resolve_trusted_faiss_index_dir
 
     index_dir = resolve_trusted_faiss_index_dir(get_settings().faiss_index_dir)
@@ -77,8 +78,6 @@ def disable_query_cache() -> None:
 
 
 def run_meta(stage: str, cases_path: Path = CASES_PATH, **extra: Any) -> dict[str, Any]:
-    from app.core.config import get_settings
-
     settings = get_settings()
     return {
         "stage": stage,
@@ -136,7 +135,6 @@ def full_context_chat() -> Callable[[str], Any]:
     """
     from types import SimpleNamespace
 
-    from app.core.config import get_settings
     from app.indexing.index_pdf import load_ocr_pages
     from app.rag.generation import build_general_answer, generate_policy_context_answer
     from app.rag.intent import create_intent_classifier
@@ -191,8 +189,6 @@ def stage_answer(tag: str, cases_path: Path = CASES_PATH, full_context: bool = F
 def stage_judge(tag: str, cases_path: Path = CASES_PATH) -> None:
     from openai import OpenAI
 
-    from app.core.config import get_settings
-
     client = OpenAI(api_key=get_settings().openai_api_key)
     _, answers = read_jsonl(result_path("answers.jsonl", tag))
     records = []
@@ -246,8 +242,6 @@ def read_human_labels(path: Path) -> dict[str, str]:
 
 
 def load_source_texts() -> dict[str, str]:
-    from app.core.config import get_settings
-
     from benchmarks.run_content_quality import load_chunk_texts
 
     # 출처 ID를 원문으로 바꾸려면 측정에 쓴 인덱스가 현재 인덱스와 같아야 한다.
@@ -318,6 +312,8 @@ def main() -> None:
     if args.stage in API_STAGES and not args.execute:
         print(f"{args.stage} 단계는 API를 호출합니다. 실행하려면 --execute를 붙이세요.")
         return
+    if args.stage in API_STAGES:
+        configure_tracing(get_settings())
     if args.stage == "answer":
         stage_answer(args.tag, args.cases, args.full_context)
         return
