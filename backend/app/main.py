@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.routes import health_router, legacy_router, router
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.tracing import configure_tracing
 from app.ontology.api import router as ontology_router
 
 # uvicorn 기본 로깅 설정은 uvicorn 로거에만 형식을 붙이므로, 시작 경고가 "WARNING:" 형식으로 보이게 같은 로거를 쓴다.
@@ -19,8 +20,10 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = Settings()
+    configure_tracing(settings)
     # DB가 없으면 챗봇이 오류 없이 모든 질문에 안내 답만 주므로, 서버는 띄우되 로그로 알린다.
-    db_path = Settings().ontology_db_path
+    db_path = settings.ontology_db_path
     if not db_path.is_file():
         logger.warning(
             "온톨로지 DB가 없습니다: %s. 판정·조회 대신 안내 답만 나갑니다. "

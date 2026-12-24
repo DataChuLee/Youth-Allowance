@@ -19,6 +19,7 @@ dependencies = [
   "langchain-openai>=0.1",
   "langchain-text-splitters>=0.2",
   "langgraph>=0.2",
+  "langsmith>=0.18",
   "faiss-cpu>=1.8",
   "rank-bm25>=0.2",
   "redis>=5.0",

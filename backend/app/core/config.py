@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     )
     # false면 확인 없이 키워드만으로 차단한다(기준선 재현·비교 실험용).
     blocker_check_enabled: bool = Field(default=True, alias="BLOCKER_CHECK_ENABLED")
+    # 질문 처리 중 OpenAI 호출 하나의 제한 시간(초)과 재시도 횟수. 여러 호출이 이어지면 전체 시간은 더 길다.
+    llm_timeout_seconds: float = Field(default=30, gt=0, allow_inf_nan=False, alias="LLM_TIMEOUT_SECONDS")
+    llm_max_retries: int = Field(default=1, ge=0, alias="LLM_MAX_RETRIES")
     # true면 판정 질문을 규칙 계층(app/rules)이 먼저 처리한다. 측정 전까지 기본값은 기존 RAG 경로다.
     rules_enabled: bool = Field(default=False, alias="RULES_ENABLED")
     ocr_jsonl_path: Path = Field(default=DEFAULT_OCR_JSONL_PATH, alias="OCR_JSONL_PATH")
