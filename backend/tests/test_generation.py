@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from langchain_core.documents import Document
 
 from app.rag import generation
+from app.rag.prompts import POLICY_CONTEXT
 
 
 def test_format_context_includes_chunk_and_page_metadata() -> None:
@@ -25,6 +26,8 @@ def test_generate_pdf_answer_invokes_chat_model_with_pdf_context(monkeypatch) ->
     )
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_chat_model="test-chat-model",
         openai_answer_model=None,
     )
@@ -46,6 +49,9 @@ def test_generate_pdf_answer_invokes_chat_model_with_pdf_context(monkeypatch) ->
         "api_key": "test-key",
         "model": "test-chat-model",
         "temperature": 0,
+        "timeout": 30,
+        "max_retries": 1,
+        "metadata": {"prompt_name": "answer", "prompt_version": "v1"},
     }
     assert captured["messages"][1][0] == "human"
     assert "카드는 어디에 써?" in captured["messages"][1][1]
@@ -60,6 +66,8 @@ def test_stream_pdf_answer_yields_chat_model_chunks(monkeypatch) -> None:
     )
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_chat_model="test-chat-model",
         openai_answer_model=None,
     )
@@ -82,6 +90,9 @@ def test_stream_pdf_answer_yields_chat_model_chunks(monkeypatch) -> None:
         "api_key": "test-key",
         "model": "test-chat-model",
         "temperature": 0,
+        "timeout": 30,
+        "max_retries": 1,
+        "metadata": {"prompt_name": "answer", "prompt_version": "v1"},
     }
     assert "카드는 어디에 써?" in captured["messages"][1][1]
     assert "pdf-page-12-chunk-0" in captured["messages"][1][1]
@@ -95,6 +106,8 @@ def test_generate_policy_context_answer_injects_pdf_context(monkeypatch) -> None
     )
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_chat_model="test-chat-model",
         openai_answer_model=None,
     )
@@ -128,6 +141,8 @@ def test_food_delivery_context_adds_guidance(monkeypatch) -> None:
     captured = {}
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_chat_model="test-chat-model",
         openai_answer_model=None,
     )
@@ -162,10 +177,13 @@ def test_answer_model_override_drops_temperature_for_gpt5(monkeypatch) -> None:
     monkeypatch.setattr(generation, "ChatOpenAI", lambda **kwargs: captured.update(kwargs))
     settings = SimpleNamespace(
         openai_api_key="test-key",
+        llm_timeout_seconds=30,
+        llm_max_retries=1,
         openai_chat_model="gpt-4o-mini",
         openai_answer_model="gpt-5.4-mini-2026-03-17",
     )
 
-    generation.create_answer_llm(settings)
+    generation.create_answer_llm(settings, POLICY_CONTEXT)
 
-    assert captured == {"api_key": "test-key", "model": "gpt-5.4-mini-2026-03-17"}
+    assert captured["model"] == "gpt-5.4-mini-2026-03-17"
+    assert "temperature" not in captured

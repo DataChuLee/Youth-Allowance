@@ -4,18 +4,19 @@ from langchain_core.documents import Document
 from langchain_openai import ChatOpenAI
 
 from app.core.config import Settings
+from app.core.llm import Prompt, openai_client_options
 from app.rag.models import PolicyDecision
-from app.rag.prompts import ANSWER_SYSTEM_PROMPT, ANSWER_USER_PROMPT
+from app.rag.prompts import ANSWER, FOOD_DELIVERY_GUIDANCE, NO_EXTRA_GUIDANCE, POLICY_CONTEXT
 
 FOOD_DELIVERY_PLATFORM_TERMS = ("배민", "배달", "배달의민족", "음식배달", "음식 배달")
 
 
-def create_answer_llm(settings: Settings) -> ChatOpenAI:
+def create_answer_llm(settings: Settings, prompt: Prompt) -> ChatOpenAI:
     """최종 답변용 LLM. 답변 모델만 바꿔 보는 비교 실험을 위해 질의 생성·평가 모델과 분리한다."""
     model = settings.openai_answer_model or settings.openai_chat_model
     # gpt-5 계열 추론 모델은 temperature=0을 받지 않아 기본값을 쓴다.
     sampling = {} if model.startswith("gpt-5") else {"temperature": 0}
-    return ChatOpenAI(api_key=settings.openai_api_key, model=model, **sampling)
+    return ChatOpenAI(model=model, metadata=prompt.metadata, **openai_client_options(settings), **sampling)
 
 
 def format_context(documents: list[Document]) -> str:
@@ -34,40 +35,8 @@ def is_food_delivery_platform_question(question: str) -> bool:
 
 def build_question_specific_guidance(question: str) -> str:
     if is_food_delivery_platform_question(question):
-        return (
-            "질문별 해석 지침:\n"
-            "- 이 질문은 배민/배달앱/음식배달 플랫폼 사용 가능 여부다.\n"
-            "- 배민/배달앱 자체를 클린카드 사용 불가 업종이라고 단정하지 않는다.\n"
-            "- 식비 또는 생활비 목적이고 청년수당 전용 체크카드로 직접 결제하는 경우는 사용 가능하다고 답한다.\n"
-            "- 카카오페이, 네이버페이 등 간편결제는 불가 조건으로 안내한다.\n"
-            "- 결제수단이 확인되지 않으면 '전용 체크카드 직접 결제라면 가능, 간편결제는 불가'라고 조건부로 답한다."
-        )
-    return "질문별 해석 지침: 추가 지침 없음."
-
-
-POLICY_CONTEXT_SYSTEM_PROMPT = """너는 서울시 청년수당 참여자 안내책자 기반 QA assistant다.
-
-규칙:
-- 제공된 PDF 원문 근거만 사용해서 답한다.
-- 근거에 없는 정책 사실을 추측하지 않는다.
-- blocked/restricted rule은 사용자 질문의 품목, 결제수단, 업종, 증빙 조건에 직접 적용될 때만 우선한다.
-- 쿠팡, 배민 같은 플랫폼명만으로 금지 판단하지 않는다.
-- 자산 운영·축적 및 투자 지출 불가 rule을 모든 물건 구매에 일반화하지 않는다.
-- 플랫폼 질문은 구매 품목, 결제수단, 간편결제 여부가 부족하면 조건부로 답하고 추가 확인이 필요하다고 말한다.
-- 카카오페이, 네이버페이 등 간편결제, 상품권, 포인트 충전처럼 직접 금지 근거가 있으면 불가 조건으로 말한다.
-- 답변은 한국어로 간결하게 작성하고, 가능/불가/조건부/추가 확인 필요 중 하나가 드러나게 한다.
-- 목록으로 답변할 때는 상위 항목을 `1.`, `2.`, `3.`처럼 순차 번호로 작성하고, 각 상위 항목의 세부 증빙이나 조건은 `-` 하위 항목으로 작성한다."""
-
-
-POLICY_CONTEXT_USER_PROMPT = """질문:
-{question}
-
-PDF 원문 근거:
-{pdf_context}
-
-{question_guidance}
-
-위 근거만 사용해서 답변하세요."""
+        return FOOD_DELIVERY_GUIDANCE
+    return NO_EXTRA_GUIDANCE
 
 
 def generate_policy_context_answer(
@@ -75,7 +44,7 @@ def generate_policy_context_answer(
     documents: list[Document],
     settings: Settings,
 ) -> str:
-    llm = create_answer_llm(settings)
+    llm = create_answer_llm(settings, POLICY_CONTEXT)
     messages = build_policy_context_messages(question, documents)
     response = llm.invoke(messages)
     return str(response.content).strip()
@@ -86,10 +55,10 @@ def build_policy_context_messages(
     documents: list[Document],
 ) -> list[tuple[str, str]]:
     return [
-        ("system", POLICY_CONTEXT_SYSTEM_PROMPT),
+        ("system", POLICY_CONTEXT.system),
         (
             "human",
-            POLICY_CONTEXT_USER_PROMPT.format(
+            POLICY_CONTEXT.user.format(
                 question=question,
                 pdf_context=format_context(documents) if documents else "검색된 PDF 근거가 없습니다.",
                 question_guidance=build_question_specific_guidance(question),
@@ -103,7 +72,7 @@ def stream_policy_context_answer(
     documents: list[Document],
     settings: Settings,
 ) -> Iterator[str]:
-    llm = create_answer_llm(settings)
+    llm = create_answer_llm(settings, POLICY_CONTEXT)
     yield from stream_chat_content(
         llm,
         build_policy_context_messages(question, documents),
@@ -111,7 +80,7 @@ def stream_policy_context_answer(
 
 
 def generate_pdf_answer(question: str, documents: list[Document], settings: Settings) -> str:
-    llm = create_answer_llm(settings)
+    llm = create_answer_llm(settings, ANSWER)
     messages = build_pdf_answer_messages(question, documents)
     response = llm.invoke(messages)
     return str(response.content).strip()
@@ -119,10 +88,10 @@ def generate_pdf_answer(question: str, documents: list[Document], settings: Sett
 
 def build_pdf_answer_messages(question: str, documents: list[Document]) -> list[tuple[str, str]]:
     return [
-        ("system", ANSWER_SYSTEM_PROMPT),
+        ("system", ANSWER.system),
         (
             "human",
-            ANSWER_USER_PROMPT.format(
+            ANSWER.user.format(
                 question=question,
                 context=format_context(documents),
             ),
@@ -135,7 +104,7 @@ def stream_pdf_answer(
     documents: list[Document],
     settings: Settings,
 ) -> Iterator[str]:
-    llm = create_answer_llm(settings)
+    llm = create_answer_llm(settings, ANSWER)
     yield from stream_chat_content(llm, build_pdf_answer_messages(question, documents))
 
 

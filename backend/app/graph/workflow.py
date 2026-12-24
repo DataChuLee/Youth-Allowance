@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -8,6 +9,7 @@ from langgraph.graph import END, StateGraph
 from app.api.schemas import ChatResponse, Source
 from app.core.config import Settings, get_settings
 from app.core.errors import IndexMissingError, RetrievalUnavailableError
+from app.core.llm import llm_stage, log_llm_failure
 from app.graph.state import GraphState
 from app.rag.blocker_check import ConfirmBlockers, create_blocker_confirmer
 from app.rag.cache import get_query_cache
@@ -29,16 +31,20 @@ from app.rag.retrieval import (
     RetrieveDocuments,
     retrieve_pdf_documents_with_ensemble,
     retrieve_with_queries,
+    search_cache_key,
     track_search_failures,
 )
 from app.rag.sources import document_to_source
 from app.rules.answer import build_rule_answer, rule_sources
 from app.rules.mapper import RuleMatch, create_rule_mapper, resolve_match
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_MIN_SIMILARITY_SCORE = 0.2
 
 PlanSearchQueries = Callable[[str], list[str]]
 MapRules = Callable[[str], RuleMatch]
+BuildCacheKey = Callable[[str], str]
 GenerateAnswer = Callable[[str, list[Document]], str]
 GeneratePolicyAnswer = Callable[[str, list[Document]], str]
 IntentRouteName = Literal["general_answer", "rag"]
@@ -108,6 +114,8 @@ class ChatGraphDependencies:
     use_query_expansion: bool
     use_policy_context_generation: bool
     map_rules: MapRules | None = None
+    # None이면 검색 캐시를 쓰지 않는다.
+    build_cache_key: BuildCacheKey | None = None
 
 
 @dataclass(frozen=True)
@@ -167,7 +175,8 @@ def classify_intent_node(classify_intent: ClassifyIntent) -> Callable[[GraphStat
     def node(state: GraphState) -> GraphState:
         try:
             decision = normalize_intent_decision(classify_intent(state.question))
-        except Exception:
+        except Exception as exc:
+            log_llm_failure(logger, "의도 분류", exc)
             decision = IntentDecision(intent="rag", reason="classifier failed")
         state.intent = decision.intent
         return state
@@ -192,8 +201,9 @@ def resolve_rules_node(map_rules: MapRules) -> Callable[[GraphState], GraphState
         try:
             match = map_rules(state.question)
             verdict = resolve_match(match)
-        except Exception:
+        except Exception as exc:
             # 규칙 연결은 판정 정확도를 높이는 단계라 실패하면 기존 RAG 경로로 답한다.
+            log_llm_failure(logger, "규칙 연결", exc)
             return state
         if verdict.verdict != "unclear":
             state.rule_verdict = verdict
@@ -227,9 +237,11 @@ def plan_queries_node(plan_search_queries: PlanSearchQueries) -> Callable[[Graph
             return state
         try:
             state.search_queries = plan_search_queries(state.question)
-        except Exception:
+        except Exception as exc:
             # Query planner는 검색 품질 개선 단계이므로 실패해도 원 질문 검색으로 계속 진행한다.
+            log_llm_failure(logger, "검색어 생성", exc)
             state.search_queries = [state.question]
+            state.query_planning_failed = True
         # 정책 제한 신호는 LLM planner 결과와 무관하게 원문 규정 표현으로 한 번 더 검색한다.
         state.search_queries = list(dict.fromkeys(state.search_queries))
         return state
@@ -241,17 +253,18 @@ def retrieve_pdf_node(
     retrieve_documents: RetrieveDocuments,
     settings: Settings,
     use_query_expansion: bool,
+    build_cache_key: BuildCacheKey | None = None,
 ) -> Callable[[GraphState], GraphState]:
     def node(state: GraphState) -> GraphState:
-        cache = get_query_cache()
-        cache_key = state.question.strip()
-
-        cached = cache.get(cache_key)
-        if cached is not None:
-            state.retrieved_documents = cached
-            return state
-
         try:
+            # 키를 만들려면 인덱스가 필요하다. 인덱스를 읽지 못하면 캐시도 쓰지 않는다.
+            cache = get_query_cache() if build_cache_key else None
+            cache_key = build_cache_key(state.question) if build_cache_key else ""
+            cached = cache.get(cache_key) if cache else None
+            if cached is not None:
+                state.retrieved_documents = cached
+                return state
+
             with track_search_failures() as failures:
                 if use_query_expansion:
                     search_queries = state.search_queries or [state.question]
@@ -269,8 +282,8 @@ def retrieve_pdf_node(
             state.evidence = _insufficient_evidence(str(exc))
             return state
 
-        # 일부 검색이 빠진 결과를 저장하면 장애가 풀린 뒤에도 TTL 동안 그 결과로 답한다.
-        if not failures:
+        # 검색어 생성이나 일부 검색이 실패한 결과를 저장하면 장애가 풀린 뒤에도 TTL 동안 그 결과로 답한다.
+        if cache and not failures and not state.query_planning_failed:
             cache.set(cache_key, state.retrieved_documents)
         return state
 
@@ -286,9 +299,10 @@ def grade_evidence_node(
             return state
         if grade_evidence is None:
             return assess_evidence(state, settings.min_similarity_score)
-        state.evidence = EvidenceDecision.model_validate(
-            grade_evidence(state.question, documents_from_state(state))
-        )
+        with llm_stage("근거 평가"):
+            state.evidence = EvidenceDecision.model_validate(
+                grade_evidence(state.question, documents_from_state(state))
+            )
         return state
 
     return node
@@ -343,7 +357,8 @@ def generate_answer_node(
         question_with_history = augment_question_with_history(state.question, state.messages)
 
         generate = generate_policy_answer if use_policy_context_generation else generate_answer
-        answer = generate(question_with_history, documents)
+        with llm_stage("답변 생성"):
+            answer = generate(question_with_history, documents)
         return _finish(state, answer, "answered_from_pdf", _sources_for(state, documents))
 
     return node
@@ -364,7 +379,10 @@ def build_chat_graph(dependencies: ChatGraphDependencies):
     graph.add_node(
         "retrieve_pdf",
         retrieve_pdf_node(
-            dependencies.retrieve_documents, dependencies.settings, dependencies.use_query_expansion
+            dependencies.retrieve_documents,
+            dependencies.settings,
+            dependencies.use_query_expansion,
+            dependencies.build_cache_key,
         ),
     )
     graph.add_node(
@@ -462,6 +480,9 @@ def resolve_chat_graph_dependencies(
         if map_rules is None and settings.rules_enabled:
             map_rules = create_rule_mapper(settings)
 
+    # 주입한 검색의 결과가 운영 캐시에 섞이지 않게, 실제 인덱스로 검색할 때만 캐시를 쓴다.
+    build_cache_key = None if retrieve_documents else (lambda question: search_cache_key(question, settings))
+
     return ChatGraphDependencies(
         classify_intent=classify_intent,
         plan_search_queries=plan_search_queries,
@@ -477,6 +498,7 @@ def resolve_chat_graph_dependencies(
         use_query_expansion=use_query_expansion,
         use_policy_context_generation=use_policy_context_generation,
         map_rules=map_rules,
+        build_cache_key=build_cache_key,
     )
 
 

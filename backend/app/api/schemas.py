@@ -11,7 +11,7 @@ class ConversationMessage(BaseModel):
 class ChatRequest(BaseModel):
     question: str = Field(
         min_length=1,
-        description="사용자 질문",
+        description="사용자 질문. 앞뒤 공백을 빼고 최대 1,000자",
         examples=["청년수당 신청 자격이 뭐야?"],
     )
     thread_id: str | None = Field(

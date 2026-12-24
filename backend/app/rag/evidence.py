@@ -10,7 +10,7 @@ from app.rag.policy import (
     is_food_delivery_question,
     supports_food_delivery_inference,
 )
-from app.rag.prompts import EVIDENCE_GRADER_SYSTEM_PROMPT, EVIDENCE_GRADER_USER_PROMPT
+from app.rag.prompts import EVIDENCE_GRADER
 
 GradeEvidence = Callable[[str, list[Document]], EvidenceDecision | dict]
 
@@ -20,8 +20,7 @@ def create_evidence_grader(settings: Settings | None = None) -> GradeEvidence:
     chain = create_json_chain(
         resolved_settings,
         resolved_settings.openai_chat_model,
-        EVIDENCE_GRADER_SYSTEM_PROMPT,
-        EVIDENCE_GRADER_USER_PROMPT,
+        EVIDENCE_GRADER,
     )
 
     def grade(question: str, documents: list[Document]) -> EvidenceDecision:

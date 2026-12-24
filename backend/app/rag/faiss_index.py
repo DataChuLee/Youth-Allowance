@@ -3,6 +3,7 @@
 RetrievalUnavailableError의 문구는 `retrieval.py`가 로그에 그대로 남기므로, 경로나 설정값을 넣지 않고 고정 문구만 쓴다.
 """
 
+import hashlib
 from pathlib import Path
 
 from langchain_community.vectorstores import FAISS
@@ -59,6 +60,14 @@ def assert_faiss_index_exists(index_dir: Path) -> Path:
         ):
             raise RetrievalUnavailableError("FAISS 인덱스 파일이 신뢰 경계를 벗어났습니다.")
     return resolved_index_dir
+
+
+def fingerprint_index(index_dir: Path) -> str:
+    """인덱스 파일 내용의 식별값. 인덱스를 다시 만들면 달라진다."""
+    digest = hashlib.sha256()
+    for filename in FAISS_INDEX_FILENAMES:
+        digest.update(hashlib.sha256((index_dir / filename).read_bytes()).digest())
+    return digest.hexdigest()
 
 
 def load_trusted_faiss_store(index_dir: Path, embeddings):

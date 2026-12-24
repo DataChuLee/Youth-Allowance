@@ -17,6 +17,8 @@ from app.rag.retrieval import (
 
 SETTINGS = SimpleNamespace(
     openai_api_key="test-key",
+    llm_timeout_seconds=30,
+    llm_max_retries=1,
     openai_embedding_model="test-embedding-model",
     faiss_index_dir=Path("index"),
     retrieval_top_k=3,
@@ -52,6 +54,7 @@ def index(monkeypatch):
     store = SimpleNamespace(docstore=SimpleNamespace(_dict={}), as_retriever=lambda **_kwargs: vector)
     monkeypatch.setattr(retrieval, "OpenAIEmbeddings", lambda **_kwargs: object())
     monkeypatch.setattr(retrieval, "assert_faiss_index_exists", lambda path: path)
+    monkeypatch.setattr(retrieval, "fingerprint_index", lambda _path: "index-id")
     monkeypatch.setattr(retrieval, "load_trusted_faiss_store", lambda _path, _embeddings: store)
     return SimpleNamespace(store=store, vector=vector)
 

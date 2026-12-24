@@ -165,13 +165,11 @@ MVP는 다음을 포함한다.
 - 근거가 부족하면 안내책자에서 확인되지 않는다고 답해야 한다.
 - 정상 답변에는 최소 하나 이상의 출처가 포함되어야 한다.
 - 검색은 기본적으로 top-k 5개 청크를 가져온다.
-- `assess_evidence`는 다음 조건을 모두 만족할 때만 `answered_from_pdf`로 판단한다.
+- 근거 평가(`grade_evidence`)는 다음 조건을 모두 만족할 때만 `answered_from_pdf`로 판단한다.
   - 검색 결과가 최소 1개 이상 존재한다.
-  - 상위 검색 결과의 similarity score가 구현 시 정한 최소 기준 이상이다.
   - LLM evidence grader가 검색 청크만으로 질문에 답할 수 있다고 판단한다.
 - LLM evidence grader는 `is_sufficient`, `reason`, `source_chunk_ids`를 포함하는 구조화된 결과를 반환해야 한다.
 - 답변 생성에 사용되는 출처는 evidence grader가 충분하다고 판단한 청크로 제한한다.
-- similarity score 기준값은 초기 구현에서 보수적으로 설정하고, 수동 검증 질문 결과를 보며 조정한다.
 
 ### 9.4 출처 표시
 
@@ -312,8 +310,8 @@ data: {"answer":"청년수당은 안내책자 근거에 따라 사용할 수 있
 - 백엔드는 `.env` 값을 로그로 출력하지 않는다.
 - OpenAI API key와 LangSmith API key를 출력하지 않는다.
 - 질문, 대화 history, 답변, 검색 source 본문을 기본 애플리케이션 로그에 기록하지 않는다.
-- LangSmith 추적이 켜져 있으면 질문/답변 텍스트가 추적에 남을 수 있으므로 민감정보 입력 방지 안내가 필요하다.
-- 배포 전 LangSmith 입력·출력 마스킹과 reverse proxy request/response body logging
+- LangSmith 추적은 기본으로 꺼져 있고, 켜도 질문·답변·책자 본문·오류 문구를 보내지 않는다.
+- 배포 전 reverse proxy request/response body logging
   비활성화를 확인한다.
 - 답변 프롬프트는 검색 근거 밖의 추측을 금지해야 한다.
 - 온톨로지 감사 DB(`audit.db`)는 객체 ID·허용된 event 값·판정 결과만 저장한다. 질문 원문, `thread_id`, 프로필 값(나이·소득 등)은 저장하지 않는다.

@@ -178,9 +178,9 @@ def stage_answer(tag: str, cases_path: Path = CASES_PATH, full_context: bool = F
                 "source_chunk_ids": [source.chunk_id for source in response.sources],
             }
         except Exception as error:
-            # 원문 컨텍스트나 키가 남지 않도록 예외 타입만 기록한다.
+            # 원문 컨텍스트나 키가 남지 않도록 예외 타입만 기록한다. LLM 실패는 LLMStageError로 감싸져 있어 원인을 쓴다.
             record = {"id": case.case_id, "status": "benchmark_error", "answer": "",
-                      "source_chunk_ids": [], "error": type(error).__name__}
+                      "source_chunk_ids": [], "error": type(error.__cause__ or error).__name__}
         record["elapsed_ms"] = round((time.perf_counter() - started) * 1000, 1)
         records.append(record)
         print(f"answer {case.case_id} {record['status']}", flush=True)

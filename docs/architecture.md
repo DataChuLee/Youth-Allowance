@@ -45,6 +45,7 @@ flowchart LR
     Retriever --> BM25[BM25 Lexical Search]
     FAISS --> Retriever
     BM25 --> Retriever
+    Graph --> Cache[(Redis 검색 캐시, 선택)]
     Graph --> LLM[OpenAI Chat Model]
     Graph --> Trace[LangSmith Tracing]
 
@@ -53,8 +54,6 @@ flowchart LR
     Splitter --> Embeddings[OpenAI Embeddings]
     Embeddings --> FAISSStore[FAISS]
     OCR[Data/upstage_youth_allowance_parse.jsonl] --> Loader
-
-    Graph -. future disabled node .-> OfficialSearch[Official Source Search Extension]
 ```
 
 ## 3. 런타임 채팅 흐름
@@ -99,8 +98,9 @@ sequenceDiagram
 - 연결 LLM이 실패하면 `run_action` 없이 안내 답이고, action이 `none`이면 `run_action` 없이 안내 답 또는 RAG 보완으로 간다.
 - RAG로 넘기는 것은 LLM이 정보 질문으로 표시했고, 질문에 판정 대상(지출 항목·결제수단·제한 업종·계좌 행위)의 확정 이름도, 판정 표현(가능·되나요·사도 등)도 없을 때뿐이다(`may_defer_to_rag`).
 - 결론 가드의 판정 표현 기준은 `answer.VERDICT_PHRASE` 하나다. 조회 답 가드도 같은 기준을 쓴다.
-- RAG 스트림은 결론 가드 때문에 끝까지 받은 뒤 줄 단위로 보낸다. 도중 오류는 안내 답이다.
-- 의도 분류 실패는 정책 질문으로 계속하고, 연결 LLM 실패는 안내 답, 보조 설명 LLM 실패는 템플릿 결론만 준다.
+- RAG 스트림은 결론 가드 때문에 끝까지 받은 뒤 줄 단위로 보낸다. 도중 오류는 장애 안내 답이다.
+- 의도 분류 실패는 정책 질문으로 계속하고, 보조 설명 LLM 실패는 템플릿 결론만 준다.
+- 연결 LLM, RAG 근거 평가, RAG 답변 생성이 실패하면 장애 안내 답("일시적인 오류로 답을 확인하지 못했습니다…" + 문의처)을 준다. `status`는 안내 답과 같은 `insufficient_pdf_evidence`다.
 
 ### 3.2 RAG 보완 흐름(정보 질문)
 
@@ -118,15 +118,16 @@ sequenceDiagram
     A->>G: 질문으로 그래프 실행
     G->>C: FAISS + BM25 RRF 관련 PDF 청크 top-k 검색
     C-->>G: 페이지 메타데이터와 score가 있는 청크 반환
-    G->>G: score 기준 + LLM grader로 근거 충분성 판단
+    G->>O: 근거 충분성 평가(LLM grader)
     alt PDF 근거 충분
         G->>O: 근거 기반 한국어 답변 생성
         O-->>G: 답변 토큰 반환
         G-->>A: token stream + sources + answered_from_pdf
+        A->>A: 끝까지 받아 결론 가드 적용
     else PDF 근거 부족
         G-->>A: fallback + no sources + needs_external_search
     end
-    A-->>F: token 이벤트와 done 이벤트
+    A-->>F: 줄 단위 token 이벤트와 done 이벤트
     F-->>U: 답변과 출처 렌더링
 ```
 
@@ -161,32 +162,45 @@ Indexing 명령은 성공 시 다음 검증 정보를 출력한다.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> retrieve_pdf
-    retrieve_pdf --> assess_evidence
-    assess_evidence --> generate_answer: sufficient evidence
-    assess_evidence --> fallback_no_answer: insufficient evidence
-    fallback_no_answer --> official_search_extension: future extension, disabled in MVP
+    [*] --> classify_intent
+    classify_intent --> general_answer: general_answer
+    classify_intent --> plan_queries: rag
+    plan_queries --> retrieve_pdf
+    retrieve_pdf --> resolve_policy_precheck
+    resolve_policy_precheck --> generate_blocked_answer: blocked
+    resolve_policy_precheck --> grade_evidence: otherwise
+    grade_evidence --> resolve_policy
+    resolve_policy --> generate_blocked_answer: blocked
+    resolve_policy --> generate_answer: answerable
+    resolve_policy --> fallback_no_answer: insufficient
+    general_answer --> [*]
+    generate_blocked_answer --> [*]
     generate_answer --> [*]
     fallback_no_answer --> [*]
 ```
 
 ### 노드 책임
 
-- `retrieve_pdf`: FAISS와 BM25 결과를 RRF로 합쳐 질문과 관련 있는 안내책자 청크를 검색한다.
-- `assess_evidence`: 검색 score와 LLM grader를 함께 사용해 검색된 청크만으로 안전하게 답변할 수 있는지 판단한다.
+- `classify_intent`: 일반 대화와 정책 질문을 나눈다. 챗봇에서는 라우터가 이미 나눴으므로 항상 `rag`로 지나간다.
+- `plan_queries`: 검색어를 여러 개 만든다. 명시적 제한 질문은 LLM 없이 정해진 규정 표현을 쓴다.
+- `retrieve_pdf`: FAISS와 BM25 결과를 RRF로 합쳐 질문과 관련 있는 안내책자 청크를 검색한다. Redis 캐시가 있으면 먼저 본다.
+- `resolve_policy_precheck`: 사용 제한 키워드와 LLM 확인으로 차단할 질문을 먼저 거른다.
+- `grade_evidence`: LLM grader가 검색된 청크만으로 답할 수 있는지 판단한다.
+- `resolve_policy`: 근거 평가 결과로 답변·차단·근거 부족을 정한다.
 - `generate_answer`: 검색된 PDF 근거만 사용해 한국어 답변을 생성한다.
+- `generate_blocked_answer`: 사용 제한 근거로 불가 답변을 만든다. 챗봇에서는 결론 가드가 안내 답으로 바꾼다.
 - `fallback_no_answer`: 안내책자에서 답을 확인할 수 없을 때 안전한 fallback을 반환한다.
-- `official_search_extension`: 향후 공식 출처 검색을 붙이기 위한 확장 노드다. MVP에서는 비활성화한다.
+
+`RULES_ENABLED`를 켠 평가 실행에서는 `classify_intent` 다음에 이전 규칙 계층(`resolve_rules`, `generate_rule_answer`)이 들어간다. 챗봇은 항상 끄고 쓴다. 공식 출처 검색은 향후 확장이며 노드가 아직 없다.
 
 ### 근거 충분성 판단 기준
 
-`assess_evidence`는 다음 조건을 모두 만족할 때만 `answered_from_pdf`로 라우팅한다.
+다음 조건을 모두 만족할 때 `answered_from_pdf`가 된다.
 
 - `retrieve_pdf`가 최소 1개 이상의 청크를 반환한다.
-- 상위 검색 결과의 similarity score가 최소 기준 이상이다.
-- LLM evidence grader가 검색된 청크만으로 질문에 답할 수 있다고 판단한다.
+- LLM evidence grader가 검색된 청크만으로 질문에 답할 수 있다고 판단하고, 실제로 검색된 `source_chunk_ids`를 고른다.
 
-초기 검색 설정은 top-k 5를 기본값으로 한다. similarity threshold는 구현 시 보수적으로 설정하고, 수동 검증 질문 결과를 기준으로 조정한다.
+초기 검색 설정은 top-k 5를 기본값으로 한다. 최소 점수 기준(`MIN_SIMILARITY_SCORE`)은 LLM grader 없이 실행할 때(테스트 등)만 쓰고, 운영 경로에는 영향이 없다. 검색 점수는 유사도가 아니라 순위로 매긴 값이다.
 
 LLM evidence grader는 다음 구조를 반환한다.
 
@@ -249,7 +263,7 @@ LLM evidence grader는 다음 구조를 반환한다.
 - FastAPI 라우트를 제공한다.
 - 요청과 응답 스키마를 검증한다.
 - 그래프 출력을 프론트엔드 친화적인 JSON으로 변환한다.
-- 스트리밍 요청에서는 최종 생성 단계의 토큰을 `text/event-stream` 이벤트로 변환한다.
+- 스트리밍 요청에서는 답변을 줄 단위 `text/event-stream` 이벤트로 보낸다. RAG 답은 결론 가드를 적용하려고 끝까지 받은 뒤 보낸다.
 - 알려진 오류를 안정적인 error code로 반환한다.
 
 ## 7. 프론트엔드 책임
@@ -345,7 +359,7 @@ data: {"answer":"안내책자 근거로 확인한 답변입니다.","sources":[]
 
 권장 HTTP 매핑:
 
-- `400 invalid_request`: 요청 형식이 잘못됨.
+- `400 invalid_request`: 질문이 비었거나 1,000자를 넘음.
 - `409 index_missing`: FAISS 인덱스가 없음(indexing·검색 모듈 오류 코드, 챗봇 응답에는 나오지 않음).
 - `500 internal_error`: 예상하지 못한 서버 오류("서버 오류가 발생했습니다.").
 - SSE `error` 이벤트 `generation_error`: 스트리밍 중 답변 생성 실패("답변 생성 중 오류가 발생했습니다.").
@@ -391,15 +405,18 @@ docs/
 - `LANGSMITH_API_KEY`
 - `LANGSMITH_TRACING`
 - `LANGSMITH_PROJECT`
+- `LLM_TIMEOUT_SECONDS`(기본 30), `LLM_MAX_RETRIES`(기본 1): 질문 처리 중 OpenAI에 한 번 시도할 때의 제한 시간과 재시도 횟수. 기본값이면 호출 하나가 최대 60초 남짓 걸린다
 - `ONTOLOGY_DB_PATH`, `ONTOLOGY_AUDIT_DB_PATH`(기본값은 `backend/` 아래 `ontology.db`·`audit.db`)
 
 애플리케이션은 secret 값을 출력하면 안 된다. LangSmith 설정이 없어도 로컬 개발은 가능해야 하며 `LANGSMITH_TRACING`의 기본값은 비활성화다. OpenAI 설정이 없으면 indexing 또는 답변 생성 시 명확히 실패해야 한다.
 
 ### 10.1 Redis cache 직렬화 경계
 
-- 검색 결과는 `rag:v5` namespace에 `page_content`, JSON으로 정규화한
+- 캐시 키는 질문, 서버가 메모리에 올린 인덱스의 식별값(파일 내용 해시), 검색 설정(임베딩 모델, top-k, 후보 수,
+  RRF 값)으로 만든다. 인덱스를 다시 만들고 서버를 재시작하면 이전 결과를 쓰지 않는다. 인덱스를 읽지 못하면 캐시도 쓰지 않는다.
+- 검색 결과는 `rag:v7` namespace에 `page_content`, JSON으로 정규화한
   `metadata`, `score`만 저장한다.
-- pickle을 읽거나 쓰지 않는다. 이전 `rag:v4` 값은 조회 및 flush 대상에서 제외하고
+- pickle을 읽거나 쓰지 않는다. 이전 버전 값은 조회 및 flush 대상에서 제외하고
   TTL에 따라 자연 만료시킨다.
 - JSON 파싱 실패, schema/version 불일치, 예상하지 못한 타입은 cache miss다.
 - Redis get/set/delete 장애는 검색 요청으로 전파하지 않는다.
@@ -430,7 +447,9 @@ index-to-document ID 매핑 `index.pkl`을 함께 로드한다. `FAISS.load_loca
 - 오류 관측은 request_id, 오류 code, 처리 단계처럼 비식별 정보만 사용한다.
 - thread_id가 꼭 필요할 때도 원문 대신 배포 계층에서 단방향 해시 또는 일부 마스킹을
   적용한다.
-- LangSmith를 활성화하기 전 입력·출력 비저장 또는 마스킹 설정을 검토한다.
+- LangSmith 추적은 기본으로 꺼져 있다. 켜도 입력·출력·오류 문구는 항상 숨기고, 단계·모델·시간·토큰 수·프롬프트
+  이름과 버전만 보낸다(`core/tracing.py`).
+- LLM 실패 로그에는 단계 이름과 오류 종류만 남긴다.
 - reverse proxy와 API gateway에서 request/response body logging을 비활성화하고
   access log에는 경로, 상태 코드, 지연 시간만 남긴다.
 - debug logging은 운영 기본값에서 비활성화하고 보존 기간과 접근 권한을 정한다.

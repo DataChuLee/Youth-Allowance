@@ -66,7 +66,7 @@ flowchart LR
 2. 프론트엔드는 기본적으로 `POST /api/v1/chat/stream`으로 질문, 탭 단위 `thread_id`, 최근 대화 최대 4개를 전달합니다.
 3. 백엔드는 FAISS와 BM25 결과를 RRF로 결합해 PDF 청크를 검색합니다. FAISS 인덱스가 없으면 RAG 보완 없이 안내 답(확인할 수 없음 + 문의처)을 줍니다.
 4. LangGraph 워크플로가 검색 결과의 근거 충분성을 판단합니다.
-5. 근거가 충분하면 PDF 근거만 사용해 답변을 생성하고, 스트리밍 요청에서는 답변 토큰을 순차적으로 보냅니다.
+5. 근거가 충분하면 PDF 근거만 사용해 답변을 생성하고, 스트리밍 요청에서는 판정 표현이 있는지 끝까지 확인한 뒤 줄 단위로 보냅니다.
 6. 근거가 부족하면 답변을 추측하지 않고 fallback 응답을 반환합니다.
 7. 프론트엔드는 답변과 출처 목록을 함께 렌더링합니다.
 
@@ -89,7 +89,7 @@ RAG 챗봇에서 가장 중요한 문제는 근거 없는 답변 생성입니다
 
 ### 3. 확장 가능한 LangGraph 워크플로
 
-질문 처리는 `retrieve_pdf`, `assess_evidence`, `generate_answer`, `fallback_no_answer` 단계로 분리했습니다. 이후 공식 출처 검색, 관리자 문서 업로드, 답변 품질 평가 같은 기능을 추가할 수 있도록 RAG 흐름을 노드 단위로 구성했습니다.
+질문 처리는 검색어 생성(`plan_queries`), 검색(`retrieve_pdf`), 정책 판단(`resolve_policy`), 근거 평가(`grade_evidence`), 답변 생성(`generate_answer`), 근거 부족 안내(`fallback_no_answer`) 단계로 분리했습니다. 이후 공식 출처 검색, 관리자 문서 업로드, 답변 품질 평가 같은 기능을 추가할 수 있도록 RAG 흐름을 노드 단위로 구성했습니다.
 
 ## API 계약
 
@@ -196,13 +196,16 @@ Data/
 OPENAI_API_KEY=...
 OPENAI_CHAT_MODEL=gpt-4o-mini
 OPENAI_EMBEDDING_MODEL=text-embedding-3-large
+# OpenAI에 한 번 시도할 때의 제한 시간(초)과 재시도 횟수. 30초·1회면 호출 하나가 최대 60초 남짓 걸린다.
+LLM_TIMEOUT_SECONDS=30
+LLM_MAX_RETRIES=1
+# true로 켜도 질문·답변·오류 문구는 숨기고 단계·시간·토큰 수·프롬프트 버전만 보낸다.
 LANGSMITH_TRACING=false
 LANGSMITH_API_KEY=...
 LANGSMITH_PROJECT=youth-allowance-rag
 OCR_JSONL_PATH=Data/upstage_youth_allowance_parse.jsonl
 FAISS_INDEX_DIR=backend/faiss_rag_final
 RETRIEVAL_TOP_K=5
-MIN_SIMILARITY_SCORE=0.2
 # 프론트엔드 주소(쉼표 구분). 비우면 localhost:3000/3001만 허용한다.
 CORS_ORIGINS=http://localhost:3001
 ```
@@ -298,7 +301,7 @@ UI 변경 PR에 수정 전후 화면을 첨부할 때 사용합니다. 저장소
 - 질문, 최근 대화 `history`, 답변, 출처 본문은 기본 애플리케이션 로그에 기록하지
   않습니다. Redis 연결 로그에도 URL이나 인증정보를 남기지 않습니다.
 - MVP에서는 채팅 기록을 서버 DB에 저장하지 않습니다.
-- Redis 검색 캐시는 `rag:v5` namespace의 최소 JSON 문서 schema만 사용합니다.
+- Redis 검색 캐시는 인덱스와 검색 설정별로 나누고, `rag:v7` namespace의 최소 JSON 문서 schema만 사용합니다.
   외부 값이 손상됐거나 schema가 다르면 cache miss로 처리하며 이전 pickle 캐시는
   읽지 않습니다.
 - LangChain의 현재 FAISS 저장 형식은 `index.faiss` 외에 docstore와 ID 매핑이

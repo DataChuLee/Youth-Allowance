@@ -40,6 +40,7 @@ SCHEMA_PATH = ONTOLOGY_DIR / "schema.yaml"
 INSTANCES_DIR = ONTOLOGY_DIR / "instances"
 
 GUIDANCE_FIRST_LINE = "안내책자 기준으로 확인할 수 없는 질문입니다."
+OUTAGE_FIRST_LINE = "일시적인 오류로 답을 확인하지 못했습니다. 잠시 후 다시 질문해 주세요."
 LOOKUP_FIRST_LINE = "안내책자 기준 안내입니다."
 TEMPLATE_PROHIBITED = "안내책자 기준으로 불가합니다."
 KEYBOARD_QUESTION = "쿠팡에서 키보드를 구매하려고 하는데 청년수당으로 구매 가능해?"
@@ -642,12 +643,13 @@ class BrokenChunks(FakeRagStream):
                                   needs_external_search=False, intent="rag")
 
 
-def test_stream_rag_chunk_error_returns_guidance(layer) -> None:
+def test_stream_rag_chunk_error_returns_outage_answer(layer) -> None:
     answerer, _ = make_answerer(layer, INFO_NONE)
     prepared, rag = stream(INFO_QUESTION, answerer, rag=BrokenChunks())
     assert len(rag.calls) == 1
     _, text = joined(prepared)
-    assert text.splitlines()[0] == GUIDANCE_FIRST_LINE
+    assert text.splitlines()[0] == OUTAGE_FIRST_LINE
+    assert "1566-3344" in text
     assert prepared.status == "insufficient_pdf_evidence"
 
 

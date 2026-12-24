@@ -15,6 +15,9 @@ from app.api.schemas import Source
 from app.ontology.handlers.common import citation_ids_of
 
 BOOKLET_TITLE = "청년수당 참여자 안내책자"
+GUIDANCE_HEADLINE = "안내책자 기준으로 확인할 수 없는 질문입니다."
+# 장애일 때 위 문장을 쓰면 책자에 있는 내용도 없는 것처럼 보인다.
+OUTAGE_HEADLINE = "일시적인 오류로 답을 확인하지 못했습니다. 잠시 후 다시 질문해 주세요."
 VERDICT_SENTENCES = {
     "allowed": "안내책자 기준으로 가능합니다.",
     "conditional": "안내책자 기준으로 조건부로 가능합니다.",
@@ -258,9 +261,9 @@ def _general_contacts(layer) -> list[tuple[dict, list[str]]]:
     return contacts
 
 
-def compose_guidance_answer(layer, *, hits=()) -> OntologyAnswer:
+def compose_guidance_answer(layer, *, hits=(), headline: str = GUIDANCE_HEADLINE) -> OntologyAnswer:
     """안내책자로 확인할 수 없는 질문의 안내 답. 미확인 표현이면 해당 항목과 근거, 마지막에 데이터의 문의처."""
-    lines = ["안내책자 기준으로 확인할 수 없는 질문입니다."]
+    lines = [headline]
     citation_ids: list[str] = []
     for hit in hits:
         if hit.verified:
