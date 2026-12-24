@@ -135,7 +135,7 @@ def test_index_pdf_saves_faiss_with_chunk_ids_and_manifest(
             captured["saved_to"] = path
 
     monkeypatch.setattr(indexing_module, "get_settings", lambda: settings)
-    monkeypatch.setattr("app.rag.retrieval.TRUSTED_FAISS_INDEX_ROOT", tmp_path)
+    monkeypatch.setattr("app.rag.faiss_index.TRUSTED_FAISS_INDEX_ROOT", tmp_path)
     monkeypatch.setattr(indexing_module, "OpenAIEmbeddings", FakeEmbeddings)
     monkeypatch.setattr(indexing_module, "SemanticChunker", FakeChunker)
     monkeypatch.setattr(indexing_module, "FAISS", FakeFAISS)

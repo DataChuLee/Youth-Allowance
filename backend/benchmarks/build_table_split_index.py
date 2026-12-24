@@ -17,7 +17,7 @@ from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import BACKEND_DIR, get_settings
 from app.indexing.index_pdf import MANIFEST_FILENAME, build_manifest
-from app.rag.retrieval import load_documents_from_faiss_store, load_trusted_faiss_store
+from app.rag.faiss_index import load_documents_from_faiss_store, load_trusted_faiss_store
 from benchmarks.run_eval_v1 import BASELINE_CHUNKS_SHA256
 
 OUTPUT_DIR = BACKEND_DIR / "faiss_rag_table_split"

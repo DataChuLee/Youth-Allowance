@@ -20,3 +20,7 @@ class IndexMissingError(AppError):
 class IndexingError(AppError):
     error_code = "indexing_error"
     status_code = 500
+
+
+class RetrievalUnavailableError(RuntimeError):
+    """모든 PDF 검색 backend를 사용할 수 없을 때 발생한다."""

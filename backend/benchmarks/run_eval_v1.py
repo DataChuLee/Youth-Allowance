@@ -56,7 +56,7 @@ def git_commit() -> str | None:
 
 def load_index_manifest() -> dict[str, Any]:
     from app.core.config import get_settings
-    from app.rag.retrieval import resolve_trusted_faiss_index_dir
+    from app.rag.faiss_index import resolve_trusted_faiss_index_dir
 
     index_dir = resolve_trusted_faiss_index_dir(get_settings().faiss_index_dir)
     manifest = json.loads((index_dir / "manifest.json").read_text(encoding="utf-8"))

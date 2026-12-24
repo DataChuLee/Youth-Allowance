@@ -12,6 +12,7 @@
 - 검색기(FAISS + BM25)는 `get_shared_retriever`가 프로세스당 한 번 만들어 재사용한다(2026-11-29).
   이전에는 검색어마다 새로 만들어 질문 하나에 최대 6번, 회당 2~5초가 걸렸다. 인덱스를 다시 만들면 서버를 재시작한다.
 - JSON을 돌려주는 LLM 단계(의도 분류·질의 생성·근거 평가·차단 확인)의 체인은 `llm.py`의 `create_json_chain`으로 만든다(2026-12-23). 단계별 모델·프롬프트는 `tests/test_json_llm_steps.py`가 고정한다.
+- FAISS 인덱스의 신뢰 경계 검증과 로드는 `faiss_index.py`, 검색과 결과 병합은 `retrieval.py`에 둔다(2026-12-23). 검색 단계의 동작은 `tests/test_retrieval_steps.py`가 고정한다.
 
 ## 남은 일
 

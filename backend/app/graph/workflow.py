@@ -7,7 +7,7 @@ from langgraph.graph import END, StateGraph
 
 from app.api.schemas import ChatResponse, Source
 from app.core.config import Settings, get_settings
-from app.core.errors import IndexMissingError
+from app.core.errors import IndexMissingError, RetrievalUnavailableError
 from app.graph.state import GraphState
 from app.rag.blocker_check import ConfirmBlockers, create_blocker_confirmer
 from app.rag.cache import get_query_cache
@@ -27,7 +27,6 @@ from app.rag.policy import build_policy_evidence_queries, resolve_policy_decisio
 from app.rag.query_planner import build_search_queries
 from app.rag.retrieval import (
     RetrieveDocuments,
-    RetrievalUnavailableError,
     retrieve_pdf_documents_with_ensemble,
     retrieve_with_queries,
 )

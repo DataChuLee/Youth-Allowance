@@ -1,6 +1,6 @@
 from langchain_core.documents import Document
 
-from app.core.errors import IndexMissingError
+from app.core.errors import IndexMissingError, RetrievalUnavailableError
 from app.graph.state import GraphState
 from app.graph.workflow import (
     assess_evidence,
@@ -8,7 +8,6 @@ from app.graph.workflow import (
     run_chat_graph,
 )
 from app.rag.models import RetrievedDocument
-from app.rag.retrieval import RetrievalUnavailableError
 
 
 def test_assess_evidence_rejects_no_documents() -> None:

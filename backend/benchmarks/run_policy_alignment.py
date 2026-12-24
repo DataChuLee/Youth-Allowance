@@ -12,7 +12,7 @@ from langchain_core.embeddings import Embeddings
 from openai import AsyncOpenAI
 
 from app.core.config import get_settings
-from app.rag.retrieval import load_trusted_faiss_store
+from app.rag.faiss_index import load_trusted_faiss_store
 from benchmarks.build_content_quality_v1 import read_jsonl
 
 BENCHMARK_DIR = Path(__file__).resolve().parent
