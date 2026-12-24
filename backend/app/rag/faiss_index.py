@@ -1,4 +1,7 @@
-"""FAISS 인덱스 파일을 검증하고 연다. 신뢰 경계 안의 인덱스만 역직렬화한다."""
+"""FAISS 인덱스 파일을 검증하고 연다. 신뢰 경계 안의 인덱스만 역직렬화한다.
+
+RetrievalUnavailableError의 문구는 `retrieval.py`가 로그에 그대로 남기므로, 경로나 설정값을 넣지 않고 고정 문구만 쓴다.
+"""
 
 from pathlib import Path
 

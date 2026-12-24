@@ -266,3 +266,12 @@ def test_missing_keyword_documents_are_logged(index, caplog) -> None:
     create_ensemble_retriever(SETTINGS)
 
     assert warnings_from(caplog) == ["FAISS 인덱스에 문서가 없어 키워드(BM25) 검색 없이 벡터 검색만 사용"]
+
+
+def test_missing_index_is_logged(index, monkeypatch, caplog) -> None:
+    monkeypatch.setattr(retrieval, "assert_faiss_index_exists", fail(IndexMissingError("x")))
+
+    with pytest.raises(IndexMissingError):
+        create_ensemble_retriever(SETTINGS)
+
+    assert warnings_from(caplog) == ["FAISS 인덱스가 없어 PDF 검색을 할 수 없음"]
