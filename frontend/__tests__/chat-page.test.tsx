@@ -560,3 +560,9 @@ test("keeps one thread id and sends bounded history within the same tab", async 
     { role: "assistant", content: "첫 질문 답변" },
   ]);
 });
+
+test("question input stops at 1,000 characters like the server", () => {
+  render(<Page />);
+
+  expect(screen.getByLabelText("청년수당 질문")).toHaveAttribute("maxlength", "1000");
+});

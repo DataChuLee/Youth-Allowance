@@ -1,5 +1,8 @@
 import { FormEvent, useState } from "react";
 
+// 서버의 질문 길이 제한(backend/app/api/routes.py)과 같아야 한다.
+const MAX_QUESTION_LENGTH = 1000;
+
 export function ChatInput({
   disabled,
   onSubmit,
@@ -24,6 +27,7 @@ export function ChatInput({
         aria-label="청년수당 질문"
         aria-describedby="question-input-note"
         disabled={disabled}
+        maxLength={MAX_QUESTION_LENGTH}
         onChange={(event) => setValue(event.target.value)}
         placeholder="예: 월세도 낼 수 있나요?"
         value={value}
