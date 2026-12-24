@@ -66,7 +66,9 @@ def main() -> None:
                 }
             except Exception as error:
                 elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
-                print(f"실패: {case.case_id} ({type(error).__name__})", flush=True)
+                # LLM 실패는 LLMStageError로 감싸져 있어 원인을 기록한다.
+                cause = error.__cause__ or error
+                print(f"실패: {case.case_id} ({type(cause).__name__})", flush=True)
                 record = {
                     "id": case.case_id,
                     "question": case.question,
@@ -77,8 +79,8 @@ def main() -> None:
                     "elapsed_ms": elapsed_ms,
                     # API 키·원문 컨텍스트가 로그에 남지 않도록 예외 타입과 메시지만 저장한다.
                     "error": {
-                        "type": type(error).__name__,
-                        "message": str(error),
+                        "type": type(cause).__name__,
+                        "message": str(cause),
                     },
                 }
             output.write(json.dumps(record, ensure_ascii=False) + "\n")
