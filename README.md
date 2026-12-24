@@ -196,7 +196,7 @@ Data/
 OPENAI_API_KEY=...
 OPENAI_CHAT_MODEL=gpt-4o-mini
 OPENAI_EMBEDDING_MODEL=text-embedding-3-large
-# OpenAI 호출 하나의 제한 시간(초)과 재시도 횟수
+# OpenAI에 한 번 시도할 때의 제한 시간(초)과 재시도 횟수. 30초·1회면 호출 하나가 최대 60초 남짓 걸린다.
 LLM_TIMEOUT_SECONDS=30
 LLM_MAX_RETRIES=1
 # true로 켜도 질문·답변·오류 문구는 숨기고 단계·시간·토큰 수·프롬프트 버전만 보낸다.

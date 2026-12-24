@@ -405,7 +405,7 @@ docs/
 - `LANGSMITH_API_KEY`
 - `LANGSMITH_TRACING`
 - `LANGSMITH_PROJECT`
-- `LLM_TIMEOUT_SECONDS`(기본 30), `LLM_MAX_RETRIES`(기본 1): 질문 처리 중 OpenAI 호출 하나의 제한 시간과 재시도 횟수
+- `LLM_TIMEOUT_SECONDS`(기본 30), `LLM_MAX_RETRIES`(기본 1): 질문 처리 중 OpenAI에 한 번 시도할 때의 제한 시간과 재시도 횟수. 기본값이면 호출 하나가 최대 60초 남짓 걸린다
 - `ONTOLOGY_DB_PATH`, `ONTOLOGY_AUDIT_DB_PATH`(기본값은 `backend/` 아래 `ontology.db`·`audit.db`)
 
 애플리케이션은 secret 값을 출력하면 안 된다. LangSmith 설정이 없어도 로컬 개발은 가능해야 하며 `LANGSMITH_TRACING`의 기본값은 비활성화다. OpenAI 설정이 없으면 indexing 또는 답변 생성 시 명확히 실패해야 한다.
