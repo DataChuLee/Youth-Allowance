@@ -32,7 +32,7 @@
 ## 아키텍처와 기술 스택
 
 ```mermaid
-flowchart LR
+flowchart TB
     User[참여자] --> Web[Next.js 채팅 화면]
     Web -->|SSE| API[FastAPI 챗봇 라우터]
     API -->|"판정: 써도 되나요?"| Judge[판정 핸들러]
