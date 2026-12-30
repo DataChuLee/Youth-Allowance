@@ -31,20 +31,9 @@
 
 ## 아키텍처와 기술 스택
 
-```mermaid
-flowchart TB
-    User[참여자] --> Web[Next.js 채팅 화면]
-    Web -->|SSE| API[FastAPI 챗봇 라우터]
-    API -->|"판정: 써도 되나요?"| Judge[판정 핸들러]
-    API -->|"정보: 어떻게 하나요?"| Lookup[온톨로지 조회]
-    Judge --> DB[("온톨로지 DB<br/>객체 · 링크")]
-    Lookup --> DB
-    Lookup -->|못 찾으면| RAG["LangGraph RAG<br/>검색 → 근거 평가 → 답변"]
-    RAG --> Search[("FAISS + BM25")]
-    Judge --> Answer[답변 + 쪽수 · 원문]
-    Lookup --> Answer
-    RAG --> Answer
-```
+![아키텍처: 질문 분류와 질문 연결을 거쳐 판정 질문은 판정 핸들러, 정보 질문은 온톨로지 조회가 답하고, 조회로 못 찾은 정보 질문만 LangGraph RAG가 답하며, 판정하지 못하거나 근거가 부족하면 문의처를 안내하는 구조](docs/images/architecture.png)
+
+파란 칸은 아래 문제를 해결하며 바꾸거나 추가한 곳이고, 점선은 미리 준비해 두는 데이터입니다.
 
 판정 질문에서 LLM은 질문을 규칙에 연결하고 보조 설명만 씁니다. 결론은 Python 핸들러가 냅니다. 판정하지 못한 질문은 RAG로 넘기지 않고 문의처를 안내합니다. 자세한 흐름은 [아키텍처 문서](docs/architecture.md)에 있습니다.
 
