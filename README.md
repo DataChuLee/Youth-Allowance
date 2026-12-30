@@ -90,6 +90,9 @@
 
 Python 3.11 이상, Node.js 20.9 이상, OpenAI API 키가 필요합니다. 명령은 Windows PowerShell 기준입니다.
 
+<details>
+<summary><b>실행 방법 보기</b></summary>
+
 ### 1. 환경 변수
 
 프로젝트 루트에 `.env`를 만듭니다. 전체 항목은 [`config.py`](backend/app/core/config.py)에 있습니다.
@@ -148,6 +151,8 @@ npm test
 - `NEXT_PUBLIC_API_BASE_URL`은 `npm run build` 때 코드에 고정되므로 빌드 전에 설정합니다.
 - 규칙 YAML과 인덱스 경로가 소스 폴더 기준이라, 백엔드는 위처럼 `-e` 옵션으로 설치합니다.
 - FAISS 인덱스에는 pickle 파일이 들어 있으므로 직접 만든 인덱스만 사용합니다. ([보안 기준](docs/architecture.md#102-faiss-신뢰-경계))
+
+</details>
 
 ## 한계와 개선 계획
 
